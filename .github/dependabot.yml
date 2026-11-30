@@ -53,3 +53,10 @@ updates:
       # rewrites that line every Monday. Managing it here as well means the two
       # take turns overwriting each other.
       - dependency-name: "golang"
+      # osixia/openldap v2 is a breaking release: it renames every LDAP_*
+      # variable to OPENLDAP_BOOTSTRAP_*, moves the seed LDIF and listener
+      # ports, and needs pre-hashed passwords, so the v1 setup in
+      # docker-compose.yml exits on start. Stay on 1.x until the LDAP test
+      # service is migrated (#1494).
+      - dependency-name: "osixia/openldap"
+        update-types: ["version-update:semver-major"]

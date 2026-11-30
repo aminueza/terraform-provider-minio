@@ -25,6 +25,10 @@
       "pattern": "^https://github\\.com/aminueza/terraform-provider-minio/(issues|pull)/[0-9]+"
     },
     {
+      "comment": "Links to files in this repository. Today that is the two links in the pull request template, to CONTRIBUTING.md and VISION.md. github.com answers some of them with status 503 from CI runners, and markdown-link-check only retries on 429, so a pull request fails on a file it did not touch. The cost is that a link to a moved file now goes unnoticed until someone opens it. See issue #1497",
+      "pattern": "^https://github\\.com/aminueza/terraform-provider-minio/blob/"
+    },
+    {
       "comment": "The Codecov app is a JavaScript page that does not answer the checker from CI runners (status 0), so the badge link in the README fails every pull request whatever it changes",
       "pattern": "^https://app\\.codecov\\.io/"
     }

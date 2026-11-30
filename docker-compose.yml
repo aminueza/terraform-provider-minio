@@ -7,18 +7,19 @@ x-minio-image: &minio_image terraform-provider-minio/minio:${MINIO_VERSION:-RELE
 
 services:
   openldap:
-    image: osixia/openldap:1.5.0
+    image: osixia/openldap:2.6.15
     environment:
-      LDAP_ORGANISATION: "Example"
-      LDAP_DOMAIN: "example.com"
-      LDAP_ADMIN_PASSWORD: "adminpassword"
+      OPENLDAP_BOOTSTRAP_ORGANIZATION: "Example"
+      OPENLDAP_BOOTSTRAP_SUFFIX: "dc=example,dc=com"
+      # v2 takes the root password pre-hashed; this is {SSHA} of
+      # "adminpassword", the bind password the LDAP tests use.
+      OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED: "{SSHA}GeNFgauZOjixVOjUZo5G4DWjO+TJdMpd"
     volumes:
-      - ./testdata/ldap/seed.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/seed.ldif
-    command: ["--copy-service"]
+      - ./testdata/ldap/seed.ldif:/container/services/openldap-bootstrap/assets/ldif/data/custom/seed.ldif
     ports:
-      - "1389:389"
+      - "1389:3890"
     healthcheck:
-      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost:389", "-b", "dc=example,dc=com", "-D", "cn=admin,dc=example,dc=com", "-w", "adminpassword"]
+      test: ["CMD", "ldapsearch", "-x", "-H", "ldap://localhost:3890", "-b", "dc=example,dc=com", "-D", "cn=admin,dc=example,dc=com", "-w", "adminpassword"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -73,7 +74,7 @@ services:
       MINIO_ROOT_PASSWORD: minio999
       MC_HOST_local: http://minio:minio999@localhost:9000
       MINIO_CI_CD: "1"
-      MINIO_IDENTITY_LDAP_SERVER_ADDR: "openldap:389"
+      MINIO_IDENTITY_LDAP_SERVER_ADDR: "openldap:3890"
       MINIO_IDENTITY_LDAP_LOOKUP_BIND_DN: "cn=admin,dc=example,dc=com"
       MINIO_IDENTITY_LDAP_LOOKUP_BIND_PASSWORD: "adminpassword"
       MINIO_IDENTITY_LDAP_USER_DN_SEARCH_BASE_DN: "ou=users,dc=example,dc=com"
@@ -226,7 +227,7 @@ services:
       KMS_MINIO_ENABLE_HTTPS: "false"
       MINIO_KMS_CONFIGURED: "1"
       MINIO_LDAP_ENABLED: "1"
-      MINIO_LDAP_SERVER_ADDR: "openldap:389"
+      MINIO_LDAP_SERVER_ADDR: "openldap:3890"
       LDAP_MINIO_ENDPOINT: "ldapminio:9000"
       LDAP_MINIO_USER: "minio"
       LDAP_MINIO_PASSWORD: "minio999"

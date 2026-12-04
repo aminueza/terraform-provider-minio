@@ -10,6 +10,8 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+## [3.48.1] - 2026-12-04
+
 ### Fixed
 
 - `minio_s3_bucket_cors` removes the bucket's CORS configuration with
@@ -1128,7 +1130,8 @@ History older than 3.39.0 lives in the
   the `MADMIN_API_VERSION=v3` environment variable on the machine running
   Terraform to skip the fallback entirely.
 
-[Unreleased]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.0...HEAD
+[Unreleased]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.1...HEAD
+[3.48.1]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.0...v3.48.1
 [3.48.0]: https://github.com/aminueza/terraform-provider-minio/compare/v3.47.0...v3.48.0
 [3.47.0]: https://github.com/aminueza/terraform-provider-minio/compare/v3.46.4...v3.47.0
 [3.46.4]: https://github.com/aminueza/terraform-provider-minio/compare/v3.46.3...v3.46.4

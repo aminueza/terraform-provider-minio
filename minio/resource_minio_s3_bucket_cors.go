@@ -162,11 +162,7 @@ func minioDeleteBucketCors(ctx context.Context, d *schema.ResourceData, meta int
 
 	tflog.Debug(ctx, fmt.Sprintf("Deleting CORS configuration for bucket: %s", bucketCorsConfig.MinioBucket))
 
-	emptyConfig := &cors.Config{
-		CORSRules: []cors.Rule{},
-	}
-
-	err := bucketCorsConfig.MinioClient.SetBucketCors(ctx, bucketCorsConfig.MinioBucket, emptyConfig)
+	err := bucketCorsConfig.MinioClient.SetBucketCors(ctx, bucketCorsConfig.MinioBucket, nil)
 	if err != nil {
 		if isNoSuchBucketError(err) {
 			tflog.Warn(ctx, fmt.Sprintf("Bucket %s not found during CORS deletion", bucketCorsConfig.MinioBucket))

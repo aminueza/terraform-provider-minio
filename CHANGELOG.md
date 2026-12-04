@@ -10,6 +10,14 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `minio_s3_bucket_cors` removes the bucket's CORS configuration with
+  DeleteBucketCors on destroy, instead of writing an empty one. S3-compatible
+  backends that answer an empty `CORSConfiguration` with `MalformedXML` failed
+  the destroy and kept the old rules on the bucket
+  ([#1499](https://github.com/aminueza/terraform-provider-minio/issues/1499)).
+
 ## [3.48.0] - 2026-11-27
 
 ### Added

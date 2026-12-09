@@ -26,7 +26,7 @@ for the `backups` bucket", "enable versioning + a 30-day expiry on `logs`") into
 **correct HCL**, then drives Terraform through a **safe plan → confirm → apply**
 loop — the same safe-by-default philosophy as `kubectl-ai`, adapted to Terraform.
 
-The provider is large (65 resources, 54 data sources). This file covers the
+The provider has a broad resource and data-source surface. This file covers the
 operating model and the high-frequency surface. For the full inventory and exact
 schemas, read the files under `references/` (pointers are given throughout).
 
@@ -56,8 +56,9 @@ just follow the steps.
    buckets end up public or data ends up in the wrong region.
 5. **Secrets never go in HCL or state in plaintext.** Use variables + env vars
    for credentials; mark generated secrets sensitive; never echo a secret key.
-   Prefer write-only secret arguments (`secret_wo`, Terraform ≥ 1.11) so secrets
-   don't persist in state. See [Credentials & secrets](#credentials--secrets).
+   Prefer each resource's write-only argument where available: `secret_key_wo`
+   for service accounts/access keys, `secret_wo` for IAM users (Terraform ≥ 1.11).
+   See [Credentials & secrets](#credentials--secrets).
 6. **Terraform owns managed resources — `mc` is for inspection.** Changing a
    managed resource with `mc` (or the console) causes drift and confusing
    diffs. Use `mc` to *look* (and to act on things Terraform doesn't manage),
@@ -154,12 +155,12 @@ provider "minio" {
 
 - Put credentials in **variables fed by env vars** (`TF_VAR_minio_user`, …) or
   the provider's own `MINIO_*` env vars — never hardcode them in committed HCL.
-- Resources that **generate** secrets (`minio_iam_service_account`,
-  `minio_accesskey`, `minio_iam_user` with a server-generated secret) expose
-  `secret_key` as a **sensitive** computed attribute that lands in state. Treat
-  state as secret, and when the provider/Terraform supports it use the
-  **write-only** `secret_wo` argument (Terraform ≥ 1.11) so the value never
-  persists in state.
+- Secret handling varies by resource. `minio_iam_service_account` exports its
+  generated `secret_key` as sensitive state. `minio_accesskey` accepts either
+  `secret_key` (write-only) or `secret_key_wo` (Terraform ≥ 1.11), and does not
+  export the secret. `minio_iam_user` accepts `secret` or the write-only
+  `secret_wo` (Terraform ≥ 1.11); treat state as secret when using `secret`.
+  Prefer the write-only arguments when supplying secrets.
 - Never print a secret value back to the user in plaintext; reference where it
   lives (an output, the service account resource) instead.
 
@@ -262,8 +263,12 @@ Read the file that matches the task — don't load everything up front.
   wrong `minio_region` (S3-compat backends reject mismatched signing regions),
   or wrong credentials, or `minio_ssl` mismatch with the endpoint scheme.
 - **`409` / "bucket already exists" on create** → the bucket exists out-of-band;
-  `terraform import` it instead of recreating. Every resource is importable —
-  per-resource import syntax is in `references/resources.md`.
+  `terraform import` it instead of recreating. Most resources are importable; these
+  seven do not expose an importer: `minio_batch_job`,
+  `minio_bucket_metadata_import`, `minio_iam_import`, `minio_pool_rebalance`,
+  `minio_prometheus_bearer_token`, `minio_s3_incomplete_upload_cleanup`, and
+  `minio_service_action`. Import syntax for supported resources is in
+  `references/resources.md`.
 - **Plan shows a forced replacement of a user/key you didn't change** → likely a
   `secret`/`update_secret` interaction; see the `secret` vs `secret_wo`
   clarification in `references/resources.md`.

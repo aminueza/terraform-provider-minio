@@ -242,7 +242,7 @@ func minioDeleteBucketPolicy(ctx context.Context, d *schema.ResourceData, meta i
 
 	err := bucketPolicyConfig.MinioClient.SetBucketPolicy(ctx, bucketPolicyConfig.MinioBucket, "")
 
-	if err != nil {
+	if err != nil && !isPolicyDeletedWithSuccessStatus(err) {
 		return NewResourceError("deleting bucket policy", bucketPolicyConfig.MinioBucket, err)
 	}
 

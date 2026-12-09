@@ -106,6 +106,9 @@ func deleteAnonymousBucketPolicy(ctx context.Context, d *schema.ResourceData, me
 	client := meta.(*S3MinioClient).S3Client
 
 	if err := client.SetBucketPolicy(ctx, bucket, ""); err != nil {
+		if isPolicyDeletedWithSuccessStatus(err) {
+			return nil
+		}
 		if isNoSuchBucketError(err) {
 			tflog.Debug(ctx, fmt.Sprintf("Bucket %q already deleted, skipping policy removal", bucket))
 			return nil

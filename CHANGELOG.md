@@ -10,6 +10,17 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `minio_s3_bucket`, `minio_s3_bucket_policy` and
+  `minio_s3_bucket_anonymous_access` treat a `200 OK` answer to the bucket
+  policy delete as success. Ceph RADOS Gateway answers that request with
+  `200 OK` and an empty body where AWS and MinIO answer `204`, and minio-go
+  accepts only `204`, so creating a `minio_s3_bucket` with the default
+  `acl = "private"` failed with `unable to remove bucket policy: 200 OK` and
+  left the bucket tainted
+  ([#1503](https://github.com/aminueza/terraform-provider-minio/issues/1503)).
+
 ## [3.48.1] - 2026-12-04
 
 ### Fixed

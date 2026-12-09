@@ -95,7 +95,7 @@ The `policy` argument expects a JSON policy document. Use `jsonencode({...})` to
 - `access_key` (String, Sensitive) The access key. If provided, must be between 8 and 20 characters.
 - `description` (String) Description for the access key (max 256 characters).
 - `policy` (String) Policy to attach to the access key (policy name or JSON document).
-- `secret_key` (String, Sensitive) The secret key. If provided, must be at least 8 characters. This is a write-only field and will not be stored in state.
+- `secret_key` (String, Sensitive) The secret key. If provided, must be at least 8 characters. This field is sensitive and cleared on read (use secret_key_wo for a write-only field).
 - `secret_key_version` (String) Version identifier for the secret key. Change this value to trigger a secret key rotation. Can be a hash, version number, timestamp, or any string that changes when the secret changes.
 - `secret_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only secret key for the access key.
 - `secret_key_wo_version` (Number) Version identifier for secret_key_wo. Increment this integer to trigger rotation when using secret_key_wo.

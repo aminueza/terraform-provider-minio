@@ -424,7 +424,10 @@ group rules, managed+attachment for policies shared across principals.
 
 ## Import syntax
 
-Every resource is importable. IDs by resource:
+Import IDs for common resources are listed below. These seven resource types do not
+expose an importer: `minio_batch_job`, `minio_bucket_metadata_import`,
+`minio_iam_import`, `minio_pool_rebalance`, `minio_prometheus_bearer_token`,
+`minio_s3_incomplete_upload_cleanup`, and `minio_service_action`.
 
 | Resource | Import ID | Example |
 |---|---|---|

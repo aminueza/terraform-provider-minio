@@ -96,6 +96,7 @@ resource "minio_site_replication" "primary_write_only" {
   * `secret_key` - (Optional, Sensitive) Secret key for the site. This value is stored in Terraform state but not returned by the MinIO API for security reasons.
   * `secret_key_wo` - (Optional, Write-only, Sensitive) Write-only secret key for the site.
   * `secret_key_wo_version` - (Optional, Integer) Version for `secret_key_wo`. Increase the number to trigger rotation when using write-only secret.
+* `replicate_ilm_expiry` - (Optional, Bool) Replicate ILM expiration rules across sites (default: `false`).
 * `enabled` - (Computed) Whether site replication is enabled.
 
 ## Attributes Reference

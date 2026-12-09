@@ -47,7 +47,7 @@ Provision and manage [MinIO](https://min.io) with the same Terraform workflow yo
 ## Highlights
 
 - **Broad coverage**: resources and data sources spanning buckets and objects, IAM, ILM, replication, encryption, notifications, and server and cluster configuration.
-- **Proven in production**: over 18 million downloads on the [Terraform Registry](https://registry.terraform.io/providers/aminueza/minio/latest), with frequent releases.
+- **Proven in production**: over 22 million downloads on the [Terraform Registry](https://registry.terraform.io/providers/aminueza/minio/latest), with frequent releases.
 - **Flexible auth**: static keys, environment variables, STS AssumeRole, OIDC web identity (passwordless CI/CD), and mTLS.
 - **Works beyond MinIO**: set `s3_compat_mode = true` to target Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, and other S3-compatible stores. Continuous integration exercises MinIO and Garage; the other stores are reported by users (see [S3-compatible backends](#s3-compatible-backends)).
 - **Import almost everywhere**: nearly all resources support `terraform import`, so you can bring existing infrastructure under management; a few stateless action resources do not.
@@ -218,5 +218,5 @@ See [LICENSE](./LICENSE) for the full text.
 ## Acknowledgments
 
 - Every [contributor](https://github.com/aminueza/terraform-provider-minio/graphs/contributors) who has shaped this project.
-- Built with the [Terraform Plugin SDKv2](https://developer.hashicorp.com/terraform/plugin/sdkv2).
+- Built with the [Terraform Plugin SDKv2](https://developer.hashicorp.com/terraform/plugin/sdkv2) and [Terraform Plugin Framework](https://developer.hashicorp.com/terraform/plugin/framework) (combined via `tf6muxserver`).
 - Powered by [MinIO](https://min.io) high-performance object storage.

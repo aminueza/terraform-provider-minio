@@ -113,7 +113,7 @@ The following arguments are supported in the `provider` block:
 
 * `s3_compat_mode` - (Optional) Tolerate S3 features the backend does not implement. A 501 response is a missing feature everywhere, and a 405 response only on a bucket sub-resource or a write, where it means the backend implements the feature on another method. A read then keeps the resource in state with the attributes the last write stored, and a warning names the feature; a create or an update still fails, naming the feature and this flag (default: `false`). Can be sourced from `MINIO_S3_COMPAT_MODE`. See [S3 Compatibility Mode](#s3-compatibility-mode) below.
 
-* `request_timeout_seconds` - (Optional) Global HTTP request timeout in seconds for all MinIO API calls. A value of 0 or less falls back to the default of `30`. Can be sourced from `MINIO_REQUEST_TIMEOUT_SECONDS`.
+* `request_timeout_seconds` - (Optional) HTTP dial, TLS handshake, and response-header timeout in seconds for MinIO API calls (there is no total request deadline). A value of 0 or less falls back to the default of `30`. Can be sourced from `MINIO_REQUEST_TIMEOUT_SECONDS`.
 
 * `max_retries` - (Optional) Maximum number of attempts for operations that retry. A value of 0 or less falls back to the default of `6`. Can be sourced from `MINIO_MAX_RETRIES`.
 
@@ -199,7 +199,7 @@ provider "minio" {
 }
 ```
 
-A missing feature is recognised from the typed response the backend returns: the S3 error code `NotImplemented`, or the HTTP status 501. The code `MethodNotAllowed` (405) counts as a missing feature on the bucket sub-resources and on writes, where it means the backend implements the feature on another method. On the object-level reads a 405 is a real answer instead, because S3 and MinIO answer a GET or HEAD whose `versionId` is a delete marker with 405, so those reads still fail. Admin API calls, such as ILM tiers and bucket quota, are recognised from the error code alone, because the admin client reports no HTTP status. What the flag does with a missing feature is the same for every resource:
+A missing feature is recognised from the typed response the backend returns: the S3 error code `NotImplemented`, or the HTTP status 501. The code `MethodNotAllowed` (405) counts as a missing feature on the bucket sub-resources and on writes, where it means the backend implements the feature on another method. On the object-level reads a 405 is a real answer instead, because S3 and MinIO answer a GET or HEAD whose `versionId` is a delete marker with 405, so those reads still fail. Admin API calls, such as ILM tiers and bucket quota, are recognised from both the error code and HTTP status (`madmin.ErrorResponse` carries `Code` and `StatusCode`). What the flag does with a missing feature is the same for every resource:
 
 - **Read** — the resource stays in state with the attributes the provider last managed to write, and the provider logs a warning that names the feature and points at `s3_compat_mode`. The resource is never removed from state, because that would plan a create which fails the same way. The attributes are not emptied either, because a read the backend cannot answer says nothing about what the write stored: resetting them would manufacture a diff that the next successful read removes again, and would force a replacement on the attributes that cannot be changed. While the backend keeps ignoring the feature, the plan stays empty.
 - **Create and Update** — the operation still fails, and the error names the feature and points at `s3_compat_mode` instead of showing the backend's raw XML. `s3_compat_mode` never skips a write: a bucket policy, a retention rule or an encryption configuration that was silently dropped is worse than an error.
@@ -216,6 +216,7 @@ Continuous integration runs the full acceptance suite against MinIO, and on ever
 | Backend | Buckets | Objects | Policies | Versioning | Tags | Notifications | CORS | Object Lock | Lifecycle |
 |---------|---------|---------|----------|------------|------|---------------|------|-------------|-----------|
 | **MinIO** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Garage** | ✅ | ✅ | ❌ | ❌ | ⚠️ | ❌ | ⚠️ | ❌ | ⚠️ |
 | **Hetzner Object Storage** | ✅ | ✅ | ✅ | ✅ | ⚠️ | ❌ | ❌ | ❌ | ❌ |
 | **Cloudflare R2** | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ✅ |
 | **Backblaze B2** | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ |

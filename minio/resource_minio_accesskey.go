@@ -116,7 +116,7 @@ func resourceMinioAccessKey() *schema.Resource {
 					"secret_key_wo",
 					"secret_key_wo_version",
 				},
-				Description: "The secret key. If provided, must be at least 8 characters. This is a write-only field and will not be stored in state.",
+				Description: "The secret key. If provided, must be at least 8 characters. This field is sensitive and cleared on read (use secret_key_wo for a write-only field).",
 				DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 					// On creation, do not suppress so validation and planning behave normally
 					if d.Id() == "" {

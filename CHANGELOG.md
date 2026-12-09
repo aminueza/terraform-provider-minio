@@ -10,6 +10,8 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+## [3.48.2] - 2026-12-09
+
 ### Fixed
 
 - `minio_s3_bucket`, `minio_s3_bucket_policy` and
@@ -1141,7 +1143,8 @@ History older than 3.39.0 lives in the
   the `MADMIN_API_VERSION=v3` environment variable on the machine running
   Terraform to skip the fallback entirely.
 
-[Unreleased]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.1...HEAD
+[Unreleased]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.2...HEAD
+[3.48.2]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.1...v3.48.2
 [3.48.1]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.0...v3.48.1
 [3.48.0]: https://github.com/aminueza/terraform-provider-minio/compare/v3.47.0...v3.48.0
 [3.47.0]: https://github.com/aminueza/terraform-provider-minio/compare/v3.46.4...v3.47.0

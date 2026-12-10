@@ -19,6 +19,18 @@ History older than 3.39.0 lives in the
   and SSE-C keys. Response bodies are logged only for failed requests
   ([#1507](https://github.com/aminueza/terraform-provider-minio/issues/1507)).
 
+### Security
+
+- Bumped the Go toolchain from go1.26.11 to go1.26.12, which fixes three
+  standard library vulnerabilities that the provider's HTTP client calls
+  reach: [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049) (an HTTPS proxy
+  HTTP/2 connection pooled under the target authority in `net/http`),
+  [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) (excessive CPU
+  consumption in IDNA processing in `net/http`) and
+  [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) (excessive CPU usage
+  in `ReverseProxy` when forwarding many trailers in `net/http/httputil`).
+  Release binaries are built with this toolchain.
+
 ## [3.48.2] - 2026-12-09
 
 ### Fixed

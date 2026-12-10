@@ -21,7 +21,7 @@ controlled by `minio_ssl`, not by an `https://` prefix.
 | `minio_cacert_file` | no | — | `MINIO_CACERT_FILE` | CA cert path. |
 | `minio_cert_file` | no | — | `MINIO_CERT_FILE` | client cert (mTLS). |
 | `minio_key_file` | no | — | `MINIO_KEY_FILE` | client key (mTLS, sensitive). |
-| `minio_debug` | no | `false` | `MINIO_DEBUG` | request debug logging. |
+| `minio_debug` | no | `false` | `MINIO_DEBUG` | logs S3 and admin request and response headers at DEBUG (`TF_LOG=DEBUG`); secrets redacted. |
 | `skip_bucket_tagging` | no | `false` | `MINIO_SKIP_BUCKET_TAGGING` | legacy-compat flag. |
 | `s3_compat_mode` | no | `false` | `MINIO_S3_COMPAT_MODE` | for non-MinIO S3 backends (see below). |
 | `minio_edition` | no | auto-detect | `MINIO_EDITION` | force e.g. `AIStor`. |

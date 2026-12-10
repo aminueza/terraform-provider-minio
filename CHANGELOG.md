@@ -10,6 +10,15 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `minio_debug` (and `MINIO_DEBUG`) now does what the documentation says: it
+  logs the headers of every S3 and admin API request and response at the DEBUG
+  level, so they show with `TF_LOG=DEBUG`. Before, the provider accepted the
+  argument and ignored it. The log redacts request signatures, session tokens
+  and SSE-C keys. Response bodies are logged only for failed requests
+  ([#1507](https://github.com/aminueza/terraform-provider-minio/issues/1507)).
+
 ## [3.48.2] - 2026-12-09
 
 ### Fixed

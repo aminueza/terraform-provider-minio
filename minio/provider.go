@@ -141,7 +141,7 @@ func newProvider(envVarPrefix ...string) *schema.Provider {
 			"minio_debug": {
 				Type:        schema.TypeBool,
 				Optional:    true,
-				Description: "Enable debug logging for API requests",
+				Description: "Log the headers of every S3 and admin API request and response at the DEBUG level (TF_LOG=DEBUG). Signatures, session tokens and SSE-C keys are redacted.",
 				DefaultFunc: schema.MultiEnvDefaultFunc([]string{
 					prefix + "MINIO_DEBUG",
 				}, false),

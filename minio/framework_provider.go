@@ -87,7 +87,7 @@ func (p *frameworkProvider) Schema(_ context.Context, _ provider.SchemaRequest, 
 			},
 			"minio_debug": schema.BoolAttribute{
 				Optional:    true,
-				Description: "Enable debug logging for API requests",
+				Description: "Log the headers of every S3 and admin API request and response at the DEBUG level (TF_LOG=DEBUG). Signatures, session tokens and SSE-C keys are redacted.",
 			},
 			"skip_bucket_tagging": schema.BoolAttribute{
 				Optional:    true,

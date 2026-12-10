@@ -8,7 +8,7 @@ The short version of the mandatory rules is in the repository root `AGENTS.md`.
 - **Framework:** Terraform Plugin SDK acceptance tests
 - **Environment:** Tests run against MinIO containers defined in `docker-compose.yml`
 - **Naming:** `TestAcc<ResourceName>_<scenario>` (e.g., `TestAccMinioS3Bucket_basic`)
-- **Requirements:** Each resource must have acceptance tests covering create, read, update, delete, and import
+- **Requirements:** Each resource must have acceptance tests covering create, read, update and delete, plus import where the resource supports import
 - **Test structure:** Use `resource.Test` with `TestCase` containing steps
 - **PreCheck:** Implement `testAccPreCheck(t)` for provider configuration validation
 - **Expectations:** An expectation built by the code under test is not an assertion. A check that computes its expected value with the same function that produced the actual value only proves the code agrees with itself, so no change to that function can fail it. Assert against an explicit literal, an explicit list of the actions or fields that matter, or a classification from an independent library (e.g. `policy.GetPolicy` from minio-go, which is what `mc` uses). A golden comparison is fine for change detection, but pair it with an independent assertion instead of leaving it as the only check.
@@ -192,8 +192,8 @@ tierName := strings.ToUpper("TFACC-TIER-" + acctest.RandString(8))
 
 **Object lock:** Requires versioning enabled. Needs MinIO RELEASE.2025-05-20+ to add after bucket creation.
 
-**LDAP/KMS tests:** Skip automatically if not configured. Set `MINIO_LDAP_ENABLED=1` or `MINIO_KMS_CONFIGURED=1` to run. The LDAP resource tests also need `MINIO_LDAP_SERVER_ADDR` set to an address the primary MinIO container can reach (`openldap:389` in `docker-compose.yml`), and `docker-compose.yml` sets both.
+**LDAP/KMS tests:** Skip automatically if not configured. Set `MINIO_LDAP_ENABLED=1` or `MINIO_KMS_CONFIGURED=1` to run. The LDAP resource tests also need `MINIO_LDAP_SERVER_ADDR` set to an address the primary MinIO container can reach (`openldap:3890` in `docker-compose.yml`), and `docker-compose.yml` sets both.
 
-**Skipping tests in Docker:** Use `TEST_SKIP` (not `TEST_PATTERN`) for the `-skip` flag: `docker compose run --rm -e TEST_SKIP=TestName test`. `TEST_PATTERN` only supports `-run` patterns.
+**Skipping tests:** The `test` service in `docker-compose.yml` reads only `TEST_PATTERN` (passed to `-run`); it has no skip variable. `TEST_SKIP` (passed to `-skip`) is read only by the multi-backend and hosted-backend workflows (`.github/workflows/multi-backend.yml`, `.github/workflows/hosted-backend-run.yml`). To skip tests locally, run `go test` with `-skip` directly.
 
 **Template engine limitations:** `trimprefix` and other Go text/template functions are NOT available in tfplugindocs. Hardcode values instead.

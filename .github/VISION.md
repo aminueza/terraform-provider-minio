@@ -64,12 +64,12 @@ To enable DevOps teams and infrastructure engineers to provision, manage, and au
 - **Advanced Features**: Lifecycle rules, replication, encryption, versioning
 - **Enterprise Features**: Multi-cluster, federation, auditing
 - **Integration**: Terraform ecosystem compatibility, testing frameworks
+- **Other S3-compatible stores**: Best effort through `s3_compat_mode` (MinIO first; CI also exercises Garage)
 - **Documentation**: Comprehensive guides, examples, and API reference
 
 ### Out of Scope ❌
 
 - **MinIO Server Management**: Server installation, configuration, upgrades
-- **Alternative Storage**: Non-MinIO S3 providers (use AWS provider instead)
 - **Application Logic**: Business logic or application-specific functionality
 - **UI/CLI Tools**: Separate management interfaces or command-line tools
 - **Consulting Services**: Custom implementations or professional services

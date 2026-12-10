@@ -17,7 +17,7 @@ Thank you for considering contributing to the Terraform Provider for MinIO! This
 
 ### Prerequisites
 
-- [Go](https://golang.org/doc/install) 1.26.4 or later (see `go.mod`)
+- [Go](https://golang.org/doc/install) (the version required by `go.mod`)
 - [Docker](https://www.docker.com/get-started) and Docker Compose
 - [Task](https://taskfile.dev/docs/installation) (recommended) or Make
 - [Git](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git)
@@ -156,7 +156,7 @@ We follow these coding standards:
 - **Formatting**: Use `gofmt -s` (CI enforces it through golangci-lint, whose `gofmt` formatter simplifies by default)
 - **Linting**: Configured via `.github/golangci.yml`
 - **Error Handling**: Always use `NewResourceError()` from `minio/error.go`
-- **Documentation**: Include comments for public functions and complex logic
+- **Comments**: Explain *why*, never *what*; see Comment Hygiene in `AGENTS.md`
 - **Type placement**: Declare every type in `minio/payload.go`. Methods stay in
   the file that holds the logic, since Go only requires the type and its methods
   to share a package. `task lint` runs the same check CI does, so a misplaced
@@ -173,14 +173,14 @@ func minioCreateBucket(ctx context.Context, d *schema.ResourceData, meta interfa
     config := BucketConfig(d, meta)
     bucketName := config.MinioBucket
 
-    log.Printf("[DEBUG] Creating bucket: %s", bucketName)
+    tflog.Debug(ctx, "Creating bucket", map[string]interface{}{"bucket": bucketName})
 
     if err := config.MinioClient.MakeBucket(ctx, bucketName, ""); err != nil {
         return NewResourceError("creating bucket", bucketName, err)
     }
 
     d.SetId(bucketName)
-    log.Printf("[DEBUG] Created bucket: %s", bucketName)
+    tflog.Debug(ctx, "Created bucket", map[string]interface{}{"bucket": bucketName})
 
     return minioReadBucket(ctx, d, meta)
 }

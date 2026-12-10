@@ -11,7 +11,7 @@ written. The short version of the mandatory rules is in the repository root
 - Include example usage in each resource template.
 - Keep examples referenced by templates in `examples/resources/<resource_name>/resource.tf` (used via `{{ tffile ... }}`).
 - For LDAP policy attachment resources, the import ID format is `<distinguished-name>/<policy-name>` (DNs often contain commas, so quote the import string).
-- LDAP resources attach policies only; MinIO LDAP configuration itself must be done outside Terraform (e.g. `mc admin config`).
+- The LDAP policy attachment resources attach policies only. The LDAP/Active Directory identity provider itself is configured with `minio_iam_idp_ldap`.
 
 **Template structure:** templates are `*.md.tmpl` files with frontmatter and a standard layout.
 

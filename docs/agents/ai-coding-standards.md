@@ -313,7 +313,7 @@ if !ok {
 
 ## MinIO SDK Notes
 
-- **Client creation:** Use `newMinioClient()` from `new_client.go` for consistent client setup
+- **Client creation:** Clients come from `(*S3MinioConfig).NewClient` in `minio/new_client.go`; use it for consistent client setup
 - **Passing headers on uploads:** `minio.Client.PutObject()` uses `minio.PutObjectOptions.Header()` to build request headers
 - **`UserMetadata` behavior:** keys in `PutObjectOptions.UserMetadata` that look like S3/MinIO headers are sent as-is; other keys are prefixed with `x-amz-meta-`
 - **Object ACLs:** to set a canned ACL during upload, set `PutObjectOptions.UserMetadata["x-amz-acl"] = "<acl>"` (e.g. `public-read`)

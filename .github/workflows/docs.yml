@@ -62,6 +62,38 @@ jobs:
 
           echo "All resources and data sources have doc templates."
 
+  check-docs-up-to-date:
+    name: Check Docs Are Up to Date
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    env:
+      GOARCH: amd64
+      GOOS: linux
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.0.2
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+          cache: true
+
+      - name: Generate docs
+        run: go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0 generate --tf-version 1.15.7 --provider-name terraform-provider-minio
+
+      - name: Verify checked-in docs match the generated output
+        run: |
+          # Mark untracked files as intent-to-add so new doc files also show up in the diff.
+          git add -N docs/
+          if ! git diff --exit-code -- docs/; then
+            echo "::error::The checked-in docs/ are stale: regenerating the documentation produced changes."
+            echo "Run 'task generate-docs' and commit the result, then push again."
+            git diff --stat -- docs/
+            exit 1
+          fi
+          echo "Docs are up to date."
+
   generate-docs:
     name: Generate Docs
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

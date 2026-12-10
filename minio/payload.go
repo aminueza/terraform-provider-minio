@@ -1,6 +1,7 @@
 package minio
 
 import (
+	"context"
 	"net/http"
 	"sync"
 	"time"
@@ -17,6 +18,11 @@ import (
 	"github.com/minio/minio-go/v7/pkg/sse"
 )
 
+type debugTraceWriter struct {
+	ctx     context.Context
+	secrets []string
+}
+
 type S3MinioConfig struct {
 	S3HostPort        string
 	S3UserAccess      string
@@ -32,6 +38,7 @@ type S3MinioConfig struct {
 	SkipBucketTagging bool
 	S3CompatMode      bool
 	Edition           string
+	Debug             bool
 
 	AssumeRoleARN         string
 	AssumeRoleSessionName string

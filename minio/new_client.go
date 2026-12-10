@@ -123,6 +123,13 @@ func (config *S3MinioConfig) NewClient(ctx context.Context) (interface{}, error)
 		return nil, fmt.Errorf("failed to create admin client: %w", err)
 	}
 
+	if config.Debug {
+		trace := newDebugTraceWriter(ctx, config.S3SessionToken)
+		minioClient.TraceOn(trace)
+		minioAdmin.TraceOn(trace)
+		tflog.Debug(ctx, "minio_debug is on: tracing S3 and admin API requests")
+	}
+
 	return &S3MinioClient{
 		S3UserAccess:          config.S3UserAccess,
 		S3Region:              config.S3Region,

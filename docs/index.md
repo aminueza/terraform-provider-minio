@@ -107,7 +107,7 @@ The following arguments are supported in the `provider` block:
 
 * `minio_key_file` - (Optional, Sensitive) Path to client private key file. Can be sourced from `MINIO_KEY_FILE`.
 
-* `minio_debug` - (Optional) Enable debug logging for API requests (default: `false`). Can be sourced from `MINIO_DEBUG`.
+* `minio_debug` - (Optional) Log the headers of every S3 and admin API request and response at the DEBUG level, visible with `TF_LOG=DEBUG`. Signatures, session tokens and SSE-C keys are redacted. Default: `false`. Can be sourced from `MINIO_DEBUG`.
 
 * `skip_bucket_tagging` - (Optional) Skip bucket tagging API calls. Useful when your S3-compatible endpoint does not support tagging (default: `false`). Can be sourced from `MINIO_SKIP_BUCKET_TAGGING`.
 

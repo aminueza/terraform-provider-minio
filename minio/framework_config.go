@@ -92,6 +92,7 @@ func frameworkConfig(ctx context.Context, model frameworkProviderModel, diags *d
 		S3SSLSkipVerify:       frameworkBool(model.MinioInsecure, []string{"MINIO_INSECURE"}, false),
 		SkipBucketTagging:     frameworkBool(model.SkipBucketTagging, []string{"MINIO_SKIP_BUCKET_TAGGING"}, false),
 		S3CompatMode:          frameworkBool(model.S3CompatMode, []string{"MINIO_S3_COMPAT_MODE"}, false),
+		Debug:                 frameworkBool(model.MinioDebug, []string{"MINIO_DEBUG"}, false),
 		Edition:               frameworkString(model.MinioEdition, []string{"MINIO_EDITION"}, ""),
 		RequestTimeoutSeconds: frameworkInt(model.RequestTimeoutSeconds, []string{"MINIO_REQUEST_TIMEOUT_SECONDS"}, defaultRequestTimeoutSeconds, diags),
 		MaxRetries:            frameworkInt(model.MaxRetries, []string{"MINIO_MAX_RETRIES"}, defaultMaxRetries, diags),

@@ -194,6 +194,6 @@ tierName := strings.ToUpper("TFACC-TIER-" + acctest.RandString(8))
 
 **LDAP/KMS tests:** Skip automatically if not configured. Set `MINIO_LDAP_ENABLED=1` or `MINIO_KMS_CONFIGURED=1` to run. The LDAP resource tests also need `MINIO_LDAP_SERVER_ADDR` set to an address the primary MinIO container can reach (`openldap:3890` in `docker-compose.yml`), and `docker-compose.yml` sets both.
 
-**Skipping tests:** The `test` service in `docker-compose.yml` reads only `TEST_PATTERN` (passed to `-run`); it has no skip variable. `TEST_SKIP` (passed to `-skip`) is read only by the multi-backend and hosted-backend workflows (`.github/workflows/multi-backend.yml`, `.github/workflows/hosted-backend-run.yml`). To skip tests locally, run `go test` with `-skip` directly.
+**Skipping tests:** The `test` service in `docker-compose.yml` reads only `TEST_PATTERN` (passed to `-run`); it has no skip variable. `TEST_SKIP` (passed to `-skip`) is read by the multi-backend and hosted-backend workflows (`.github/workflows/multi-backend.yml`, `.github/workflows/hosted-backend-run.yml`) and by the `test-garage` service in `docker-compose.multi-backend.yml`. To skip tests against the main stack, run `go test` with `-skip` directly.
 
 **Template engine limitations:** `trimprefix` and other Go text/template functions are NOT available in tfplugindocs. Hardcode values instead.

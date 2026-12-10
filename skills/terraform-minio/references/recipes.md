@@ -283,6 +283,6 @@ terraform import minio_iam_user_policy_attachment.x alice/reports-read-only   # 
 terraform import minio_s3_object.f my-bucket/path/file.txt                    # bucket/object
 ```
 Import IDs for common resources are tabulated in `resources.md` → *Import syntax*;
-seven resource types have no importer and are listed there.
+the resource types without an importer are listed there.
 After importing, run `terraform plan` and reconcile any diff (some resources, e.g.
 objects and lifecycle, only read partial state on import).

@@ -12,6 +12,14 @@ History older than 3.39.0 lives in the
 
 ### Fixed
 
+- `minio_s3_incomplete_upload_cleanup` with `prefix` now aborts the matching
+  incomplete uploads on MinIO. MinIO treats the prefix of
+  ListMultipartUploads as an exact object name, so a prefix such as `logs/`
+  listed nothing and the apply succeeded without removing any upload. The
+  provider now lists every incomplete upload in the bucket and matches the
+  prefix itself
+  ([#1511](https://github.com/aminueza/terraform-provider-minio/issues/1511)).
+
 - `minio_debug` (and `MINIO_DEBUG`) now does what the documentation says: it
   logs the headers of every S3 and admin API request and response at the DEBUG
   level, so they show with `TF_LOG=DEBUG`. Before, the provider accepted the

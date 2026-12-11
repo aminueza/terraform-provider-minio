@@ -126,7 +126,11 @@ func minioDeleteIncompleteUploadCleanup(ctx context.Context, d *schema.ResourceD
 func cleanupIncompleteUploads(ctx context.Context, config *S3MinioIncompleteUploadCleanup) error {
 	tflog.Debug(ctx, fmt.Sprintf("Listing incomplete uploads for bucket: %s, prefix: %s", config.MinioBucket, config.MinioPrefix))
 
-	incompleteCh := config.MinioClient.ListIncompleteUploads(ctx, config.MinioBucket, config.MinioPrefix, true)
+	// The listing is unfiltered and the prefix is matched here: MinIO treats
+	// the prefix of ListMultipartUploads as an exact object name, so a real
+	// prefix such as "logs/" lists nothing there and the cleanup silently
+	// removed nothing. See issue #1511.
+	incompleteCh := config.MinioClient.ListIncompleteUploads(ctx, config.MinioBucket, "", true)
 
 	var cleanupErrors []string
 	cleanedCount := 0
@@ -134,6 +138,9 @@ func cleanupIncompleteUploads(ctx context.Context, config *S3MinioIncompleteUplo
 	for obj := range incompleteCh {
 		if obj.Err != nil {
 			cleanupErrors = append(cleanupErrors, "listing: "+obj.Err.Error())
+			continue
+		}
+		if !strings.HasPrefix(obj.Key, config.MinioPrefix) {
 			continue
 		}
 

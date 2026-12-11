@@ -63,7 +63,7 @@ func testAccRequireTerraform(t *testing.T, minMajor, minMinor int) {
 	}
 
 	if major < minMajor || (major == minMajor && minor < minMinor) {
-		t.Skipf("Terraform %s is below %d.%d, which ephemeral resources need", parsed.Version, minMajor, minMinor)
+		t.Skipf("Terraform %s is below %d.%d, which this test needs", parsed.Version, minMajor, minMinor)
 	}
 }
 

@@ -10,6 +10,17 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Added
+
+- `minio_service_restart` action (Terraform 1.14 or later). It restarts the
+  MinIO server and, by default, waits until the admin API answers again,
+  reporting each phase as action progress. Use it from `terraform apply
+  -invoke` or from an `action_trigger`, for example after creating a
+  notification target that only takes effect after a restart. It is the first
+  action of the provider, served by the plugin framework half of the existing
+  mux next to the SDKv2 resources; `minio_service_action` is unchanged
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+
 ### Fixed
 
 - `minio_debug` (and `MINIO_DEBUG`) now does what the documentation says: it

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 
+	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -179,6 +180,7 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	}
 
 	resp.EphemeralResourceData = config
+	resp.ActionData = config
 	resp.ResourceData = config
 	resp.DataSourceData = config
 }
@@ -194,6 +196,12 @@ func (p *frameworkProvider) DataSources(_ context.Context) []func() datasource.D
 func (p *frameworkProvider) EphemeralResources(_ context.Context) []func() ephemeral.EphemeralResource {
 	return []func() ephemeral.EphemeralResource{
 		NewSTSCredentialsEphemeralResource,
+	}
+}
+
+func (p *frameworkProvider) Actions(_ context.Context) []func() action.Action {
+	return []func() action.Action{
+		NewServiceRestartAction,
 	}
 }
 

@@ -1,0 +1,20 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Server"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_service_restart.<name>`, or from an `action_trigger` in a resource's `lifecycle` block, as in the example below.
+
+Unlike the `minio_service_action` resource, the action leaves nothing in state, so it needs no `triggers` to run again, and by default it waits until the server answers again before Terraform continues.
+
+## Example Usage
+
+{{ tffile "examples/actions/minio_service_restart/action.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}

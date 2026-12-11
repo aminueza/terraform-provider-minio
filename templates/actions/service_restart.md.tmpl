@@ -13,6 +13,16 @@ Actions need Terraform 1.14 or later. Terraform runs an action when you call it 
 
 Unlike the `minio_service_action` resource, the action leaves nothing in state, so it needs no `triggers` to run again, and by default it waits until the server answers again before Terraform continues.
 
+## Compatibility
+
+The restart goes through MinIO's admin API, which is not part of S3. Before it restarts anything, the action checks that the endpoint answers that API, and fails with an error that says so when it does not. `s3_compat_mode` does not change this: an action that cannot run is an error, never a silent skip.
+
+| Backend | Supported |
+| --- | --- |
+| MinIO | Yes |
+| RustFS | Yes. RustFS answers a restart with a graceful shutdown and relies on its process manager (systemd, a container restart policy, Kubernetes) to start it again; without one, the server stays down and `wait_for_ready` times out. |
+| Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, Ceph RADOS Gateway, Garage | No. These services have no MinIO admin API, and nothing is restarted. |
+
 ## Example Usage
 
 {{ tffile "examples/actions/minio_service_restart/action.tf" }}

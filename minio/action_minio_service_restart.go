@@ -91,6 +91,24 @@ func (a *serviceRestartAction) Invoke(ctx context.Context, req action.InvokeRequ
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
+	// Restart is part of MinIO's admin API, not of S3. S3-compatible services
+	// read /minio/admin/... as an object path and answer with whatever their
+	// S3 layer returns (404, 403, 405 or 501 depending on the service), so a
+	// status code cannot tell "unsupported" from a real failure. Asking for
+	// ServerInfo first does: only a server that speaks the admin API answers
+	// it, and the wait below depends on the same call. As with s3_compat_mode,
+	// an unsupported backend is an error, never a silent skip.
+	if _, err := admin.ServerInfo(ctx); err != nil {
+		resp.Diagnostics.AddError(
+			"MinIO admin API not available",
+			fmt.Sprintf("minio_service_restart restarts the server through MinIO's admin API, and %s did not answer it: %v. "+
+				"The action works only against MinIO and servers that implement MinIO's admin API, such as RustFS. "+
+				"S3-compatible services such as Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, "+
+				"Ceph RADOS Gateway and Garage do not. Nothing was restarted.", a.config.S3HostPort, err),
+		)
+		return
+	}
+
 	resp.SendProgress(action.InvokeProgressEvent{Message: "Restarting the MinIO server"})
 	if err := admin.ServiceRestart(ctx); err != nil {
 		resp.Diagnostics.AddError("Restarting the MinIO server", err.Error())

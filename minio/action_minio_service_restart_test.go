@@ -21,12 +21,24 @@ type serviceRestartStub struct {
 	infoCalls    int
 	denyRestart  bool
 	unreadyPolls int
+	// s3Only answers like an S3-compatible service with no MinIO admin API:
+	// /minio/admin/... is read as an object in a bucket called "minio".
+	s3Only bool
 }
 
 func (s *serviceRestartStub) handler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
+	if s.s3Only {
+		if strings.HasSuffix(r.URL.Path, "/service") {
+			s.restarts++
+		}
+		w.Header().Set("Content-Type", "application/xml")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `<?xml version="1.0" encoding="UTF-8"?><Error><Code>NoSuchBucket</Code><Message>The specified bucket does not exist</Message><BucketName>minio</BucketName></Error>`)
+		return
+	}
 	switch {
 	case strings.Contains(r.URL.Path, "/minio/admin/v4/"):
 		// MinIO RELEASE.2025-09-07 answers the v4 admin API this way, and
@@ -161,5 +173,20 @@ func TestServiceRestartActionRejectsABadTimeout(t *testing.T) {
 	}
 	if stub.restarts != 0 {
 		t.Errorf("restart requests = %d, want 0: a bad timeout must fail before restarting", stub.restarts)
+	}
+}
+
+func TestServiceRestartActionRefusesABackendWithoutTheAdminAPI(t *testing.T) {
+	stub := &serviceRestartStub{s3Only: true}
+	resp, events := invokeServiceRestart(t, stub, tftypes.NewValue(tftypes.Bool, nil), tftypes.NewValue(tftypes.String, nil))
+	text := diagsText(resp)
+	if !resp.Diagnostics.HasError() || !strings.Contains(text, "MinIO admin API not available") || !strings.Contains(text, "Nothing was restarted.") {
+		t.Fatalf("diagnostics = %q, want the admin API error", text)
+	}
+	if stub.restarts != 0 {
+		t.Errorf("restart requests = %d, want 0 on a backend without the admin API", stub.restarts)
+	}
+	if len(events) != 0 {
+		t.Errorf("progress = %q, want none: nothing was restarted", events)
 	}
 }

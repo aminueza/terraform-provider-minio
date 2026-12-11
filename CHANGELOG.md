@@ -18,7 +18,10 @@ History older than 3.39.0 lives in the
   -invoke` or from an `action_trigger`, for example after creating a
   notification target that only takes effect after a restart. It is the first
   action of the provider, served by the plugin framework half of the existing
-  mux next to the SDKv2 resources; `minio_service_action` is unchanged
+  mux next to the SDKv2 resources; `minio_service_action` is unchanged. The
+  restart uses MinIO's admin API, so it works against MinIO and RustFS; on
+  S3-compatible services without that API (R2, B2, Spaces, Hetzner, Ceph RGW,
+  Garage) the action checks first and fails without restarting anything
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
 
 ### Fixed

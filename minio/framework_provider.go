@@ -202,6 +202,8 @@ func (p *frameworkProvider) EphemeralResources(_ context.Context) []func() ephem
 func (p *frameworkProvider) Actions(_ context.Context) []func() action.Action {
 	return []func() action.Action{
 		NewServiceRestartAction,
+		NewAbortIncompleteUploadsAction,
+		NewPoolRebalanceStartAction,
 	}
 }
 

@@ -45,18 +45,7 @@ func (a *serviceRestartAction) Schema(_ context.Context, _ action.SchemaRequest,
 }
 
 func (a *serviceRestartAction) Configure(_ context.Context, req action.ConfigureRequest, resp *action.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-	config, ok := req.ProviderData.(*S3MinioConfig)
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected provider data",
-			fmt.Sprintf("Expected *S3MinioConfig, got %T. This is a bug in the provider.", req.ProviderData),
-		)
-		return
-	}
-	a.config = config
+	a.config = actionProviderConfig(req, &resp.Diagnostics)
 }
 
 func (a *serviceRestartAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
@@ -67,45 +56,21 @@ func (a *serviceRestartAction) Invoke(ctx context.Context, req action.InvokeRequ
 	}
 
 	waitForReady := model.WaitForReady.IsNull() || model.WaitForReady.ValueBool()
-	timeout := serviceRestartDefaultTimeout
-	if !model.Timeout.IsNull() && !model.Timeout.IsUnknown() {
-		parsed, err := time.ParseDuration(model.Timeout.ValueString())
-		if err != nil || parsed <= 0 {
-			resp.Diagnostics.AddError("Invalid timeout", fmt.Sprintf("timeout must be a positive Go duration such as \"5m\", got %q", model.Timeout.ValueString()))
-			return
-		}
-		timeout = parsed
+	timeout, ok := actionTimeout(model.Timeout, serviceRestartDefaultTimeout, &resp.Diagnostics)
+	if !ok {
+		return
 	}
 
-	if a.config == nil {
-		resp.Diagnostics.AddError("Provider not configured", "The minio provider was not configured before the action ran. This is a bug in the provider.")
+	client := actionClient(ctx, a.config, &resp.Diagnostics)
+	if client == nil {
 		return
 	}
-	client, err := a.config.NewClient(ctx)
-	if err != nil {
-		resp.Diagnostics.AddError("Creating the MinIO client", err.Error())
-		return
-	}
-	admin := client.(*S3MinioClient).S3Admin
+	admin := client.S3Admin
 
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	// Restart is part of MinIO's admin API, not of S3. S3-compatible services
-	// read /minio/admin/... as an object path and answer with whatever their
-	// S3 layer returns (404, 403, 405 or 501 depending on the service), so a
-	// status code cannot tell "unsupported" from a real failure. Asking for
-	// ServerInfo first does: only a server that speaks the admin API answers
-	// it, and the wait below depends on the same call. As with s3_compat_mode,
-	// an unsupported backend is an error, never a silent skip.
-	if _, err := admin.ServerInfo(ctx); err != nil {
-		resp.Diagnostics.AddError(
-			"MinIO admin API not available",
-			fmt.Sprintf("minio_service_restart restarts the server through MinIO's admin API, and %s did not answer it: %v. "+
-				"The action works only against MinIO and servers that implement MinIO's admin API, such as RustFS. "+
-				"S3-compatible services such as Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, "+
-				"Ceph RADOS Gateway and Garage do not. Nothing was restarted.", a.config.S3HostPort, err),
-		)
+	if !requireMinioAdminAPI(ctx, admin, a.config.S3HostPort, "minio_service_restart", "restarts the server", "Nothing was restarted.", &resp.Diagnostics) {
 		return
 	}
 

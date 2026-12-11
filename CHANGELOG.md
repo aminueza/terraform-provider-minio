@@ -23,6 +23,20 @@ History older than 3.39.0 lives in the
   S3-compatible services without that API (R2, B2, Spaces, Hetzner, Ceph RGW,
   Garage) the action checks first and fails without restarting anything
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- `minio_s3_abort_incomplete_uploads` action (Terraform 1.14 or later). It
+  aborts the incomplete multipart uploads in a bucket, optionally under a key
+  prefix, each time it is invoked, without the `triggers` that the
+  `minio_s3_incomplete_upload_cleanup` resource needs to run again. It uses
+  only standard S3 calls, so it works against any S3-compatible backend
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- `minio_pool_rebalance_start` action (Terraform 1.14 or later). It starts a
+  rebalance of the server pools and, with `wait_for_completion`, reports the
+  progress of each pool until the rebalance completes, failing if a pool fails
+  or the rebalance is stopped. Like `minio_service_restart`, it checks for
+  MinIO's admin API first and fails without starting anything on backends that
+  lack it, and its error on a single-pool deployment says why MinIO refuses
+  the rebalance
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
 
 ### Fixed
 

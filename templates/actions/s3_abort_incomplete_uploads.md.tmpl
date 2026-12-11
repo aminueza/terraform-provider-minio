@@ -1,0 +1,24 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "S3 Objects"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_s3_abort_incomplete_uploads.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
+
+The `minio_s3_incomplete_upload_cleanup` resource does the same cleanup when it is created, and again whenever its `triggers` change. The action leaves nothing in state, so it runs each time it is invoked.
+
+## Compatibility
+
+The action uses only the standard S3 multipart upload calls (`ListMultipartUploads` and `AbortMultipartUpload`), not MinIO's admin API, so it works against MinIO, RustFS and S3-compatible services that implement those calls. If the bucket does not exist, or the backend refuses a call, the action fails with that error.
+
+## Example Usage
+
+{{ tffile "examples/actions/minio_s3_abort_incomplete_uploads/action.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}

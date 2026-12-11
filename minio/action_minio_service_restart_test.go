@@ -142,8 +142,8 @@ func TestServiceRestartActionReportsADeniedRestart(t *testing.T) {
 
 func TestServiceRestartActionTimesOutWhenTheServerStaysDown(t *testing.T) {
 	stub := &serviceRestartStub{unreadyPolls: -1}
-	resp, _ := invokeServiceRestart(t, stub, tftypes.NewValue(tftypes.Bool, nil), tftypes.NewValue(tftypes.String, "2s"))
-	if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), "the server did not come back within 2s") {
+	resp, _ := invokeServiceRestart(t, stub, tftypes.NewValue(tftypes.Bool, nil), tftypes.NewValue(tftypes.String, "5s"))
+	if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), "the server did not come back within 5s") {
 		t.Fatalf("diagnostics = %q, want the timeout", diagsText(resp))
 	}
 	if stub.restarts != 1 || stub.infoCalls == 0 {

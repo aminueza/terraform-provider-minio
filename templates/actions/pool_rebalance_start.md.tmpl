@@ -1,0 +1,34 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Server"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_pool_rebalance_start.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
+
+MinIO moves data only out of pools that are fuller than the deployment average. When the pools are already balanced, the rebalance completes at once without moving anything. A deployment with a single server pool cannot be rebalanced, and MinIO refuses the start.
+
+With `wait_for_completion`, the action reports the progress of each pool until the rebalance completes, and fails if a pool fails or the rebalance is stopped, for example with `mc admin rebalance stop`. When `timeout` runs out first, the action fails, but the rebalance keeps running on the server.
+
+Unlike the `minio_pool_rebalance` resource, the action leaves nothing in state: destroying a configuration does not stop a rebalance that the action started.
+
+## Compatibility
+
+The rebalance goes through MinIO's admin API, which is not part of S3. Before it starts anything, the action checks that the endpoint answers that API, and fails with an error that says so when it does not. `s3_compat_mode` does not change this: an action that cannot run is an error, never a silent skip.
+
+| Backend | Supported |
+| --- | --- |
+| MinIO | Yes, on deployments with two or more server pools. |
+| RustFS | Not tested. RustFS serves MinIO's rebalance admin endpoints, but the provider is not tested against them. |
+| Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, Ceph RADOS Gateway, Garage | No. These services have no MinIO admin API, and no rebalance is started. |
+
+## Example Usage
+
+{{ tffile "examples/actions/minio_pool_rebalance_start/action.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}

@@ -505,6 +505,42 @@ type stsRequest struct {
 
 type frameworkProvider struct{}
 
+// serviceRestartAction is the minio_service_restart action. settleDelay and
+// pollInterval are fields so the unit tests can run the wait without
+// sleeping. See issue #1523.
+type serviceRestartAction struct {
+	config       *S3MinioConfig
+	settleDelay  time.Duration
+	pollInterval time.Duration
+}
+
+type serviceRestartActionModel struct {
+	WaitForReady types.Bool   `tfsdk:"wait_for_ready"`
+	Timeout      types.String `tfsdk:"timeout"`
+}
+
+type abortIncompleteUploadsAction struct {
+	config *S3MinioConfig
+}
+
+type abortIncompleteUploadsActionModel struct {
+	Bucket types.String `tfsdk:"bucket"`
+	Prefix types.String `tfsdk:"prefix"`
+}
+
+// poolRebalanceStartAction is the minio_pool_rebalance_start action.
+// pollInterval is a field so the unit tests can follow a rebalance without
+// sleeping. See issue #1523.
+type poolRebalanceStartAction struct {
+	config       *S3MinioConfig
+	pollInterval time.Duration
+}
+
+type poolRebalanceStartActionModel struct {
+	WaitForCompletion types.Bool   `tfsdk:"wait_for_completion"`
+	Timeout           types.String `tfsdk:"timeout"`
+}
+
 type stsCredentialsEphemeralResource struct {
 	config *S3MinioConfig
 }

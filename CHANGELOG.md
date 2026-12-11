@@ -10,6 +10,36 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Added
+
+- `minio_service_restart` action (Terraform 1.14 or later). It restarts the
+  MinIO server and, by default, waits until the admin API answers again,
+  reporting each phase as action progress. Use it from `terraform apply
+  -invoke` or from an `action_trigger`, for example after creating a
+  notification target that only takes effect after a restart. It is the first
+  action of the provider, served by the plugin framework half of the existing
+  mux next to the SDKv2 resources; `minio_service_action` is unchanged. The
+  restart uses MinIO's admin API, so it works against MinIO and RustFS; on
+  S3-compatible services without that API (R2, B2, Spaces, Hetzner, Ceph RGW,
+  Garage) the action checks first and fails without restarting anything. An
+  invalid `timeout` fails at plan time, before an `action_trigger` changes the
+  resource it follows
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- `minio_s3_abort_incomplete_uploads` action (Terraform 1.14 or later). It
+  aborts the incomplete multipart uploads in a bucket, optionally under a key
+  prefix, each time it is invoked, without the `triggers` that the
+  `minio_s3_incomplete_upload_cleanup` resource needs to run again. It uses
+  only standard S3 calls, so it works against any S3-compatible backend
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- `minio_pool_rebalance_start` action (Terraform 1.14 or later). It starts a
+  rebalance of the server pools and, with `wait_for_completion`, reports the
+  progress of each pool until the rebalance completes, failing if a pool fails
+  or the rebalance is stopped. Like `minio_service_restart`, it checks for
+  MinIO's admin API first and fails without starting anything on backends that
+  lack it, and its error on a single-pool deployment says why MinIO refuses
+  the rebalance
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+
 ### Fixed
 
 - `minio_s3_incomplete_upload_cleanup` with `prefix` now aborts the matching

@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/minio/madmin-go/v4"
 )
@@ -63,6 +64,23 @@ func actionClient(ctx context.Context, config *S3MinioConfig, diags *diag.Diagno
 	return client.(*S3MinioClient)
 }
 
+// validateActionTimeout checks a timeout attribute at validate time, so that
+// a bad value fails the plan instead of failing the action after an
+// action_trigger has already changed the resource it follows. An unknown
+// value is checked again by actionTimeout when the action runs.
+func validateActionTimeout(value types.String, diags *diag.Diagnostics) {
+	if value.IsNull() || value.IsUnknown() {
+		return
+	}
+	if d, err := time.ParseDuration(value.ValueString()); err != nil || d <= 0 {
+		diags.AddAttributeError(path.Root("timeout"), "Invalid timeout", invalidTimeoutDetail(value))
+	}
+}
+
+func invalidTimeoutDetail(value types.String) string {
+	return fmt.Sprintf("timeout must be a positive Go duration such as \"5m\", got %q", value.ValueString())
+}
+
 // actionTimeout reads an optional timeout attribute, a positive Go duration.
 func actionTimeout(value types.String, fallback time.Duration, diags *diag.Diagnostics) (time.Duration, bool) {
 	if value.IsNull() || value.IsUnknown() {
@@ -70,7 +88,7 @@ func actionTimeout(value types.String, fallback time.Duration, diags *diag.Diagn
 	}
 	parsed, err := time.ParseDuration(value.ValueString())
 	if err != nil || parsed <= 0 {
-		diags.AddError("Invalid timeout", fmt.Sprintf("timeout must be a positive Go duration such as \"5m\", got %q", value.ValueString()))
+		diags.AddError("Invalid timeout", invalidTimeoutDetail(value))
 		return 0, false
 	}
 	return parsed, true

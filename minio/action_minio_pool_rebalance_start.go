@@ -48,6 +48,15 @@ func (a *poolRebalanceStartAction) Configure(_ context.Context, req action.Confi
 	a.config = actionProviderConfig(req, &resp.Diagnostics)
 }
 
+func (a *poolRebalanceStartAction) ValidateConfig(ctx context.Context, req action.ValidateConfigRequest, resp *action.ValidateConfigResponse) {
+	var model poolRebalanceStartActionModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateActionTimeout(model.Timeout, &resp.Diagnostics)
+}
+
 func (a *poolRebalanceStartAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
 	var model poolRebalanceStartActionModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)

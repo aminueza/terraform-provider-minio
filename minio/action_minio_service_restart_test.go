@@ -165,15 +165,64 @@ func TestServiceRestartActionCanSkipTheWait(t *testing.T) {
 	}
 }
 
-func TestServiceRestartActionRejectsABadTimeout(t *testing.T) {
+func TestServiceRestartActionRejectsABadTimeoutAtValidate(t *testing.T) {
+	text := validateActionConfig(t, NewServiceRestartAction(), map[string]tftypes.Value{
+		"wait_for_ready": tftypes.NewValue(tftypes.Bool, nil),
+		"timeout":        tftypes.NewValue(tftypes.String, "5 min"),
+	})
+	if !strings.Contains(text, `Invalid timeout: timeout must be a positive Go duration such as "5m", got "5 min"`) {
+		t.Fatalf("diagnostics = %q, want the invalid timeout", text)
+	}
+}
+
+func TestServiceRestartActionAcceptsAGoodOrUnknownTimeout(t *testing.T) {
+	for _, timeout := range []tftypes.Value{
+		tftypes.NewValue(tftypes.String, "90s"),
+		tftypes.NewValue(tftypes.String, nil),
+		tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+	} {
+		text := validateActionConfig(t, NewServiceRestartAction(), map[string]tftypes.Value{
+			"wait_for_ready": tftypes.NewValue(tftypes.Bool, nil),
+			"timeout":        timeout,
+		})
+		if text != "" {
+			t.Errorf("timeout %s: diagnostics = %q, want none", timeout, text)
+		}
+	}
+}
+
+func TestServiceRestartActionRejectsABadTimeoutAtInvoke(t *testing.T) {
 	stub := &serviceRestartStub{}
 	resp, _ := invokeServiceRestart(t, stub, tftypes.NewValue(tftypes.Bool, nil), tftypes.NewValue(tftypes.String, "soon"))
 	if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), `got "soon"`) {
 		t.Fatalf("diagnostics = %q, want the invalid timeout", diagsText(resp))
 	}
 	if stub.restarts != 0 {
-		t.Errorf("restart requests = %d, want 0: a bad timeout must fail before restarting", stub.restarts)
+		t.Errorf("restart requests = %d, want 0: a timeout that was unknown at validate time and bad at invoke must fail before restarting", stub.restarts)
 	}
+}
+
+// validateActionConfig runs an action's ValidateConfig on the given attribute
+// values and returns the diagnostics as text.
+func validateActionConfig(t *testing.T, a action.Action, values map[string]tftypes.Value) string {
+	t.Helper()
+	v, ok := a.(action.ActionWithValidateConfig)
+	if !ok {
+		t.Fatalf("%T does not validate its config", a)
+	}
+	var schemaResp action.SchemaResponse
+	a.Schema(context.Background(), action.SchemaRequest{}, &schemaResp)
+	config := tfsdk.Config{
+		Schema: schemaResp.Schema,
+		Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(context.Background()), values),
+	}
+	var resp action.ValidateConfigResponse
+	v.ValidateConfig(context.Background(), action.ValidateConfigRequest{Config: config}, &resp)
+	var b strings.Builder
+	for _, d := range resp.Diagnostics {
+		b.WriteString(d.Summary() + ": " + d.Detail() + "\n")
+	}
+	return b.String()
 }
 
 func TestServiceRestartActionRefusesABackendWithoutTheAdminAPI(t *testing.T) {

@@ -48,6 +48,15 @@ func (a *serviceRestartAction) Configure(_ context.Context, req action.Configure
 	a.config = actionProviderConfig(req, &resp.Diagnostics)
 }
 
+func (a *serviceRestartAction) ValidateConfig(ctx context.Context, req action.ValidateConfigRequest, resp *action.ValidateConfigResponse) {
+	var model serviceRestartActionModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateActionTimeout(model.Timeout, &resp.Diagnostics)
+}
+
 func (a *serviceRestartAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
 	var model serviceRestartActionModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)

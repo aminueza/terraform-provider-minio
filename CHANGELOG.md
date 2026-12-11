@@ -21,7 +21,9 @@ History older than 3.39.0 lives in the
   mux next to the SDKv2 resources; `minio_service_action` is unchanged. The
   restart uses MinIO's admin API, so it works against MinIO and RustFS; on
   S3-compatible services without that API (R2, B2, Spaces, Hetzner, Ceph RGW,
-  Garage) the action checks first and fails without restarting anything
+  Garage) the action checks first and fails without restarting anything. An
+  invalid `timeout` fails at plan time, before an `action_trigger` changes the
+  resource it follows
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
 - `minio_s3_abort_incomplete_uploads` action (Terraform 1.14 or later). It
   aborts the incomplete multipart uploads in a bucket, optionally under a key

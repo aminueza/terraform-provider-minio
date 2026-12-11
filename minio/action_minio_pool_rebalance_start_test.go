@@ -228,3 +228,13 @@ func TestPoolRebalanceStartActionExplainsASinglePoolDeployment(t *testing.T) {
 		t.Fatalf("diagnostics = %q, want the single-pool hint", diagsText(resp))
 	}
 }
+
+func TestPoolRebalanceStartActionRejectsABadTimeoutAtValidate(t *testing.T) {
+	text := validateActionConfig(t, NewPoolRebalanceStartAction(), map[string]tftypes.Value{
+		"wait_for_completion": tftypes.NewValue(tftypes.Bool, true),
+		"timeout":             tftypes.NewValue(tftypes.String, "-1h"),
+	})
+	if !strings.Contains(text, `Invalid timeout: timeout must be a positive Go duration such as "5m", got "-1h"`) {
+		t.Fatalf("diagnostics = %q, want the invalid timeout", text)
+	}
+}

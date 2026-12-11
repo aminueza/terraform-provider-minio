@@ -3,6 +3,7 @@ package minio
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
@@ -73,6 +74,45 @@ resource "terraform_data" "restart" {
 					}
 					return nil
 				},
+			},
+		},
+	})
+}
+
+// A bad timeout must fail the plan: with an after_create trigger, failing only
+// when the action runs would leave the resource created and the restart it
+// needed undone.
+func TestAccMinioServiceRestartAction_rejectsABadTimeoutAtPlan(t *testing.T) {
+	name := "tfacc-restart-" + acctest.RandString(6)
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+			testAccRequireTerraform(t, 1, 14)
+		},
+		ProtoV6ProviderFactories: testAccMuxProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+action "minio_service_restart" "apply" {
+  config {
+    timeout = "5 min"
+  }
+}
+
+resource "terraform_data" "restart" {
+  input = %q
+
+  lifecycle {
+    action_trigger {
+      events  = [after_create]
+      actions = [action.minio_service_restart.apply]
+    }
+  }
+}
+`, name),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Invalid timeout`),
 			},
 		},
 	})

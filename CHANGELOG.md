@@ -18,6 +18,14 @@ History older than 3.39.0 lives in the
   attribute left out of the configuration, or a destroy, puts back the MinIO
   default of 100, and a count changed outside Terraform shows in the next plan
   ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
+- `minio_server_config_batch` resource. It sets the
+  `replication_workers_wait`, `keyrotation_workers_wait` and
+  `expiration_workers_wait` of MinIO's `batch` subsystem, the pause a batch
+  job takes between objects, which MinIO applies without a restart. Each is a
+  duration checked at plan time; a negative or malformed value fails before
+  the apply. An attribute left out of the configuration, or a destroy, puts
+  back the MinIO default of `0ms`
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
 - `minio_service_restart` action (Terraform 1.14 or later). It restarts the
   MinIO server and, by default, waits until the admin API answers again,
   reporting each phase as action progress. Use it from `terraform apply

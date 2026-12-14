@@ -624,6 +624,13 @@ type S3MinioServerConfigILM struct {
 	ExpirationWorkers int
 }
 
+type S3MinioServerConfigBatch struct {
+	MinioAdmin             *madmin.AdminClient
+	ReplicationWorkersWait string
+	KeyRotationWorkersWait string
+	ExpirationWorkersWait  string
+}
+
 type S3MinioServerConfigSite struct {
 	MinioAdmin *madmin.AdminClient
 	Name       string

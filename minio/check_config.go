@@ -474,6 +474,17 @@ func ServerConfigILMConfig(d *schema.ResourceData, meta interface{}) *S3MinioSer
 	}
 }
 
+func ServerConfigBatchConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigBatch {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioServerConfigBatch{
+		MinioAdmin:             m.S3Admin,
+		ReplicationWorkersWait: d.Get("replication_workers_wait").(string),
+		KeyRotationWorkersWait: d.Get("keyrotation_workers_wait").(string),
+		ExpirationWorkersWait:  d.Get("expiration_workers_wait").(string),
+	}
+}
+
 func ServerConfigSiteConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigSite {
 	m := meta.(*S3MinioClient)
 	return &S3MinioServerConfigSite{

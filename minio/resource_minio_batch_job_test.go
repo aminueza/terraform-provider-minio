@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
@@ -31,7 +30,7 @@ func TestAccMinioBatchJob_expire(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&jobID),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccMinioBatchJobExpireConfig(bucket, "old/"),
+				Config: testAccMinioBatchJobExpireConfig(bucket, "old/", "completed"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("minio_batch_job.expire", "job_type", "expire"),
 					resource.TestCheckResourceAttr("minio_batch_job.expire", "status", "completed"),
@@ -59,14 +58,14 @@ func TestAccMinioBatchJob_update(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&firstID, &secondID),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccMinioBatchJobExpireConfig(bucket, "old/"),
+				Config: testAccMinioBatchJobExpireConfig(bucket, "old/", "completed"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCaptureBatchJobID("minio_batch_job.expire", &firstID),
 					testAccCheckBucketObjects(bucket, "keep/c.txt", "tmp/d.txt"),
 				),
 			},
 			{
-				Config: testAccMinioBatchJobExpireConfig(bucket, "tmp/"),
+				Config: testAccMinioBatchJobExpireConfig(bucket, "tmp/", "completed"),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCaptureBatchJobID("minio_batch_job.expire", &secondID),
 					resource.TestCheckResourceAttr("minio_batch_job.expire", "status", "completed"),
@@ -98,7 +97,7 @@ func TestAccMinioBatchJob_cancelledOutsideTerraform(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&jobID),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccMinioBatchJobExpireConfig(bucket, "old/"),
+				Config: testAccMinioBatchJobExpireConfig(bucket, "old/", "completed"),
 				Check:  testAccCaptureBatchJobID("minio_batch_job.expire", &jobID),
 			},
 			{
@@ -107,7 +106,7 @@ func TestAccMinioBatchJob_cancelledOutsideTerraform(t *testing.T) {
 						t.Fatalf("cancelling batch job %s outside Terraform: %v", jobID, err)
 					}
 				},
-				Config:             testAccMinioBatchJobExpireConfig(bucket, "old/"),
+				Config:             testAccMinioBatchJobExpireConfig(bucket, "old/", "completed"),
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 			},
@@ -131,7 +130,7 @@ func TestAccMinioBatchJob_withoutWait(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&jobID),
 		Steps: []resource.TestStep{
 			{
-				Config: strings.Replace(testAccMinioBatchJobExpireConfig(bucket, "old/"), `wait_for_status = "completed"`, "", 1),
+				Config: testAccMinioBatchJobExpireConfig(bucket, "old/", ""),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCaptureBatchJobID("minio_batch_job.expire", &jobID),
 					resource.TestMatchResourceAttr("minio_batch_job.expire", "status", regexp.MustCompile(`^(started|completed)$`)),
@@ -145,12 +144,17 @@ func TestAccMinioBatchJob_replicate(t *testing.T) {
 	t.Skip("a replicate batch job needs a second MinIO cluster as its target, which the shared CI fixture does not have; TestAccMinioBatchJob_expire covers the resource on a single cluster")
 }
 
-func testAccMinioBatchJobExpireConfig(bucket, prefix string) string {
+// waitFor is the wait_for_status value, or "" to leave the attribute out.
+func testAccMinioBatchJobExpireConfig(bucket, prefix, waitFor string) string {
+	attribute := ""
+	if waitFor != "" {
+		attribute = fmt.Sprintf("  wait_for_status = %q\n", waitFor)
+	}
+
 	return fmt.Sprintf(`
 resource "minio_batch_job" "expire" {
   job_type        = "expire"
-  wait_for_status = "completed"
-  job_yaml        = <<-EOT
+%s  job_yaml        = <<-EOT
     expire:
       apiVersion: v1
       bucket: %s
@@ -159,7 +163,7 @@ resource "minio_batch_job" "expire" {
         - type: object
   EOT
 }
-`, bucket, prefix)
+`, attribute, bucket, prefix)
 }
 
 // testAccCreateBatchJobBucket creates the bucket and objects outside

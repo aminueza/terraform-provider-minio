@@ -24,7 +24,7 @@ func TestAccDataSourceMinioBatchJobs_basic(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&jobID),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccMinioBatchJobExpireConfig(bucket, "old/") + `
+				Config: testAccMinioBatchJobExpireConfig(bucket, "old/", "completed") + `
 data "minio_batch_jobs" "all" {
   depends_on = [minio_batch_job.expire]
 }
@@ -58,7 +58,7 @@ func TestAccDataSourceMinioBatchJobs_filterByType(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&jobID),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccMinioBatchJobExpireConfig(bucket, "old/") + `
+				Config: testAccMinioBatchJobExpireConfig(bucket, "old/", "completed") + `
 data "minio_batch_jobs" "replicate" {
   job_type   = "replicate"
   depends_on = [minio_batch_job.expire]

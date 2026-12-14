@@ -24,6 +24,13 @@ History older than 3.39.0 lives in the
   is sensitive and the state keeps the configured value. Like
   `minio_iam_idp_tls`, the configuration takes effect after a restart
   ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
+- `minio_lambda_webhook` resource for named `lambda_webhook` targets, the
+  S3 Object Lambda functions: `endpoint`, `auth_token`, `client_cert`,
+  `client_key`, `comment` and `enable`. It shares the notification targets'
+  restart handling: a new or changed target takes effect after a restart, and
+  `restart_required` stays `true` until the server reports it. MinIO redacts
+  `auth_token`, so the state keeps the configured value
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
 - `minio_service_restart` action (Terraform 1.14 or later). It restarts the
   MinIO server and, by default, waits until the admin API answers again,
   reporting each phase as action progress. Use it from `terraform apply

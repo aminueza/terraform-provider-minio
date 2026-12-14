@@ -377,6 +377,7 @@ func newProvider(envVarPrefix ...string) *schema.Provider {
 			"minio_server_config_storage_class": resourceMinioServerConfigStorageClass(),
 			"minio_server_config_etcd":          resourceMinioServerConfigEtcd(),
 			"minio_logger_webhook":              resourceMinioLoggerWebhook(),
+			"minio_lambda_webhook":              resourceMinioLambdaWebhook(),
 			"minio_audit_kafka":                 resourceMinioAuditKafka(),
 			"minio_site_replication":            resourceMinioSiteReplication(),
 

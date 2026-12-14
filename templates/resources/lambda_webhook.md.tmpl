@@ -1,0 +1,36 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Server"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+A client invokes the function with a presigned `GetObject` request that carries `lambdaArn=arn:minio:s3-object-lambda:<region>:<name>:webhook`. MinIO posts the request details to the endpoint, and the endpoint answers with the transformed object.
+
+**NOTE:** Writing or deleting any lambda target makes MinIO check the endpoint of every enabled lambda target (an HTTP `HEAD` request; any answer passes). The write fails if one of them cannot be reached, so the endpoints must be running before you apply. Set `enable = false` to store a target whose endpoint is not up yet.
+
+**NOTE:** A new or changed lambda target takes effect only after a MinIO server restart. Until then `restart_required` is `true`, and the state keeps the configured values instead of the ones the running server reports.
+
+**NOTE:** MinIO applies a new lambda target only after a restart, so Terraform cannot tell on create whether a target with the same name is already stored on the server. Creating this resource over an existing target merges into it and takes it over, and destroying the resource then deletes it. Check with `mc admin config get <alias> lambda_webhook` and import an existing target instead of creating it. That command shows the config as of the server's last restart, so if the config changed since then, restart the server before you check.
+
+See the [MinIO Object Lambda documentation](https://min.io/docs/minio/linux/developers/transforms-with-object-lambda.html) for the request and response format of the endpoint.
+
+## Example Usage
+
+{{ tffile "examples/resources/minio_lambda_webhook/resource.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import is supported using the target name, once the target is active on the server:
+
+```shell
+terraform import minio_lambda_webhook.transform transform
+```
+
+Note: `auth_token` is not returned by the MinIO API. After import, this value will be empty in state until the next apply sets it from your configuration.

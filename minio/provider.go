@@ -355,6 +355,7 @@ func newProvider(envVarPrefix ...string) *schema.Provider {
 			"minio_iam_idp_openid": resourceMinioIAMIdpOpenId(),
 			"minio_iam_idp_ldap":   resourceMinioIAMIdpLdap(),
 			"minio_iam_idp_tls":    resourceMinioIAMIdpTLS(),
+			"minio_iam_idp_plugin": resourceMinioIAMIdpPlugin(),
 
 			"minio_ilm_policy": resourceMinioILMPolicy(),
 			"minio_ilm_tier":   resourceMinioILMTier(),

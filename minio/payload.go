@@ -392,6 +392,15 @@ type S3MinioIdpTLS struct {
 	Comment    string
 }
 
+type S3MinioIdpPlugin struct {
+	MinioAdmin *madmin.AdminClient
+	URL        string
+	AuthToken  string
+	RolePolicy string
+	RoleID     string
+	Comment    string
+}
+
 type S3MinioIdpOpenId struct {
 	MinioAdmin   *madmin.AdminClient
 	Name         string

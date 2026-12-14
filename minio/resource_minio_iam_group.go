@@ -25,8 +25,9 @@ func resourceMinioIAMGroup() *schema.Resource {
 		UpdateContext: minioUpdateGroup,
 		DeleteContext: minioDeleteGroup,
 		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+			StateContext: schema.ImportStatePassthroughWithIdentity("name"),
 		},
+		Identity: stringResourceIdentity("name", "Name of the group"),
 
 		Schema: map[string]*schema.Schema{
 			"name": {
@@ -93,6 +94,9 @@ func minioCreateGroup(ctx context.Context, d *schema.ResourceData, meta interfac
 	// than a group Terraform never recorded, which the next create would
 	// reject as "already exists".
 	d.SetId(groupName)
+	if diags := setStringResourceIdentity(d, "name", groupName); diags != nil {
+		return diags
+	}
 
 	err = minioStatusGroup(ctx, d, meta)
 	if err != nil {
@@ -127,6 +131,10 @@ func minioReadGroup(ctx context.Context, d *schema.ResourceData, meta interface{
 	}
 
 	tflog.Warn(ctx, fmt.Sprintf("(%v)", output))
+
+	if diags := setStringResourceIdentity(d, "name", d.Id()); diags != nil {
+		return diags
+	}
 
 	if d.Get("name").(string) == "" {
 		if err := d.Set("name", output.Name); err != nil {

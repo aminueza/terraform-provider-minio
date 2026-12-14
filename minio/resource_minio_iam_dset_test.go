@@ -197,12 +197,18 @@ func TestIAMReadAndDeleteDSetAgainstStubAdmin(t *testing.T) {
 			"description": "svc desc"
 		}`, "")
 
-		d := schema.TestResourceDataRaw(t, resourceMinioServiceAccount().Schema, map[string]interface{}{
+		d := testResourceDataWithIdentity(t, resourceMinioServiceAccount(), map[string]interface{}{
 			"target_user": "bob",
-		})
-		d.SetId("SVCKEY123456")
+		}, "SVCKEY123456")
 		if diags := minioReadServiceAccount(ctx, d, client); diags.HasError() {
 			t.Fatalf("minioReadServiceAccount failed: %v", diags)
+		}
+		identity, err := d.Identity()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := identity.Get("access_key").(string); got != "SVCKEY123456" {
+			t.Fatalf("identity access_key = %q, want %q", got, "SVCKEY123456")
 		}
 		if got := d.Get("access_key").(string); got != "SVCKEY123456" {
 			t.Fatalf("access_key = %q, want %q", got, "SVCKEY123456")

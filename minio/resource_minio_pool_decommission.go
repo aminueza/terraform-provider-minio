@@ -168,7 +168,11 @@ func minioDeletePoolDecommission(ctx context.Context, d *schema.ResourceData, me
 	if err != nil {
 		return NewResourceError("reading pool status before cancelling decommission", d.Id(), err)
 	}
-	if !decommissionInProgress(poolStatus.Decommission) {
+	// MinIO accepts a cancel of a completed decommission and records it as
+	// canceled instead of complete, which hides that the pool's data is
+	// already gone from it and that the pool must now be removed from the
+	// command line. So only a decommission still moving data is canceled.
+	if !decommissionRunning(poolStatus.Decommission) {
 		tflog.Debug(ctx, fmt.Sprintf("Decommission of pool index %d is %s, leaving it as it is", poolIndex, decommissionState(poolStatus.Decommission)))
 		d.SetId("")
 		return nil
@@ -226,16 +230,6 @@ func decommissionState(info *madmin.PoolDecommissionInfo) string {
 	default:
 		return poolStateDecommissioning
 	}
-}
-
-// decommissionInProgress reports whether a decommission is still moving data
-// off the pool. Only then does destroying the resource cancel it: MinIO
-// accepts a cancel of a completed decommission and records it as canceled
-// instead of complete, which hides that the pool's data is already gone from
-// it and that the pool must now be removed from the command line. Every pool
-// reports a decommission record, zero-valued when none ever started.
-func decommissionInProgress(info *madmin.PoolDecommissionInfo) bool {
-	return info != nil && !info.StartTime.IsZero() && !info.Complete && !info.Failed && !info.Canceled
 }
 
 func findPoolEndpointByID(pools []madmin.PoolStatus, poolIndex int) (string, error) {

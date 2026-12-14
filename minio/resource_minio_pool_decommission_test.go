@@ -120,7 +120,7 @@ func TestIsDecommissionCancelError(t *testing.T) {
 	}
 }
 
-func TestDecommissionInProgress(t *testing.T) {
+func TestDecommissionRunning(t *testing.T) {
 	t.Parallel()
 
 	started := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
@@ -141,8 +141,8 @@ func TestDecommissionInProgress(t *testing.T) {
 		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			if got := decommissionInProgress(tc.info); got != tc.want {
-				t.Fatalf("decommissionInProgress(%+v) = %v, want %v", tc.info, got, tc.want)
+			if got := decommissionRunning(tc.info); got != tc.want {
+				t.Fatalf("decommissionRunning(%+v) = %v, want %v", tc.info, got, tc.want)
 			}
 		})
 	}
@@ -197,7 +197,7 @@ func testAccWaitForPoolDecommission(poolIndex int, timeout time.Duration) resour
 			if err != nil {
 				return err
 			}
-			if !decommissionInProgress(status.Decommission) {
+			if !decommissionRunning(status.Decommission) {
 				return nil
 			}
 			if time.Now().After(deadline) {

@@ -42,6 +42,20 @@ History older than 3.39.0 lives in the
 
 ### Fixed
 
+- `minio_batch_job` without `wait_for_status` no longer fails its create, most
+  of the time, with "The specified job does not exist". MinIO has no status
+  for a job until its worker starts, so the provider now reports a job it just
+  submitted as `started`
+  ([#1524](https://github.com/aminueza/terraform-provider-minio/issues/1524)).
+- `minio_batch_job` now drops a job that no longer exists on the server, for
+  example one cancelled with `mc batch cancel`, and plans a new one. Before,
+  the refresh and the destroy failed with "The specified job does not exist",
+  because the provider checked for an error code MinIO never sends
+  (`XMinioBatchJobNotFound` instead of `XMinioAdminNoSuchJob`)
+  ([#1524](https://github.com/aminueza/terraform-provider-minio/issues/1524)).
+- The `minio_batch_job` example used a YAML layout that MinIO rejects with
+  "Invalid arguments specified". It now uses MinIO's batch job format
+  ([#1524](https://github.com/aminueza/terraform-provider-minio/issues/1524)).
 - `minio_s3_incomplete_upload_cleanup` with `prefix` now aborts the matching
   incomplete uploads on MinIO. MinIO treats the prefix of
   ListMultipartUploads as an exact object name, so a prefix such as `logs/`

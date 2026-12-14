@@ -631,6 +631,11 @@ type S3MinioServerConfigBatch struct {
 	ExpirationWorkersWait  string
 }
 
+type S3MinioServerConfigDrive struct {
+	MinioAdmin *madmin.AdminClient
+	MaxTimeout string
+}
+
 type S3MinioServerConfigSite struct {
 	MinioAdmin *madmin.AdminClient
 	Name       string

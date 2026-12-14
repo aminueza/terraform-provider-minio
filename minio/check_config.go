@@ -485,6 +485,15 @@ func ServerConfigBatchConfig(d *schema.ResourceData, meta interface{}) *S3MinioS
 	}
 }
 
+func ServerConfigDriveConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigDrive {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioServerConfigDrive{
+		MinioAdmin: m.S3Admin,
+		MaxTimeout: d.Get("max_timeout").(string),
+	}
+}
+
 func ServerConfigSiteConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigSite {
 	m := meta.(*S3MinioClient)
 	return &S3MinioServerConfigSite{

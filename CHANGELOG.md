@@ -39,6 +39,15 @@ History older than 3.39.0 lives in the
   lack it, and its error on a single-pool deployment says why MinIO refuses
   the rebalance
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- Resource identity for `minio_s3_bucket` (`bucket`), `minio_iam_user`
+  (`name`), `minio_iam_policy` (`name`), `minio_iam_group` (`name`) and
+  `minio_iam_service_account` (`access_key`). With Terraform 1.12 or later an
+  `import` block can name the object by that attribute
+  (`identity = { name = "alice" }`) instead of the import ID, and Terraform
+  keeps the identity in state. Resources already in state get their identity
+  on the next refresh, without a plan diff. Import by ID works as before, and
+  the IDs do not change
+  ([#1522](https://github.com/aminueza/terraform-provider-minio/issues/1522)).
 
 ### Fixed
 

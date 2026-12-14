@@ -12,6 +12,12 @@ History older than 3.39.0 lives in the
 
 ### Added
 
+- `minio_iam_idp_tls` resource for the `identity_tls` configuration of the
+  X.509 client certificate STS API: `skip_verify` and `comment`, which so far
+  could only be set through `minio_config`. MinIO applies the configuration
+  after a restart, so `restart_required` stays `true` and the state keeps the
+  configured values until the server reports them
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
 - `minio_service_restart` action (Terraform 1.14 or later). It restarts the
   MinIO server and, by default, waits until the admin API answers again,
   reporting each phase as action progress. Use it from `terraform apply

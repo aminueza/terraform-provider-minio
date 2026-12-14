@@ -20,8 +20,9 @@ func resourceMinioIAMPolicy() *schema.Resource {
 		UpdateContext: minioUpdatePolicy,
 		DeleteContext: minioDeletePolicy,
 		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+			StateContext: schema.ImportStatePassthroughWithIdentity("name"),
 		},
+		Identity: stringResourceIdentity("name", "Name of the policy"),
 
 		Schema: map[string]*schema.Schema{
 			"policy": {
@@ -90,6 +91,9 @@ func minioCreatePolicy(ctx context.Context, d *schema.ResourceData, meta interfa
 	}
 
 	d.SetId(name)
+	if diags := setStringResourceIdentity(d, "name", name); diags != nil {
+		return diags
+	}
 
 	return minioReadPolicy(ctx, d, meta)
 }
@@ -108,6 +112,10 @@ func minioReadPolicy(ctx context.Context, d *schema.ResourceData, meta interface
 			return nil
 		}
 		return NewResourceError("unable to read policy", d.Id(), err)
+	}
+
+	if diags := setStringResourceIdentity(d, "name", d.Id()); diags != nil {
+		return diags
 	}
 
 	if err := d.Set("name", d.Id()); err != nil {

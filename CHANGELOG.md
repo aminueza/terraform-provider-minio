@@ -12,6 +12,27 @@ History older than 3.39.0 lives in the
 
 ### Added
 
+- `minio_server_config_ilm` resource. It sets the `transition_workers` and
+  `expiration_workers` of MinIO's `ilm` subsystem, which MinIO applies without
+  a restart, as validated numbers instead of strings in `minio_config`. An
+  attribute left out of the configuration, or a destroy, puts back the MinIO
+  default of 100, and a count changed outside Terraform shows in the next plan
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
+- `minio_server_config_batch` resource. It sets the
+  `replication_workers_wait`, `keyrotation_workers_wait` and
+  `expiration_workers_wait` of MinIO's `batch` subsystem, the pause a batch
+  job takes between objects, which MinIO applies without a restart. Each is a
+  duration checked at plan time; a negative or malformed value fails before
+  the apply. An attribute left out of the configuration, or a destroy, puts
+  back the MinIO default of `0ms`
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
+- `minio_server_config_drive` resource. It sets the `max_timeout` of MinIO's
+  `drive` subsystem, the per-call timeout of drive operations, which MinIO
+  applies without a restart. MinIO stores a malformed value or a timeout of
+  one second or less without an error and then silently uses 30s, so the
+  resource rejects those at plan time. Leaving `max_timeout` out, or a
+  destroy, puts back the MinIO default of `30s`
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
 - `minio_service_restart` action (Terraform 1.14 or later). It restarts the
   MinIO server and, by default, waits until the admin API answers again,
   reporting each phase as action progress. Use it from `terraform apply
@@ -38,6 +59,17 @@ History older than 3.39.0 lives in the
   MinIO's admin API first and fails without starting anything on backends that
   lack it, and its error on a single-pool deployment says why MinIO refuses
   the rebalance
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- `minio_pool_decommission_start` action (Terraform 1.14 or later). It starts
+  the decommission of a server pool, named as on the `minio server` command
+  line, and with `wait_for_completion` reports the objects and bytes moved
+  until it completes, failing if the decommission fails or is canceled. Before
+  starting, it refuses with an explanation an unknown pool, a single-pool
+  deployment, a decommission already running, and the last pool that still
+  takes writes, which MinIO would accept and then fail. A decommission cannot
+  be undone: once it completes, remove the pool from the command line of
+  every server and restart them. Like the other admin actions, it fails
+  without starting anything on backends without MinIO's admin API
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
 
 ### Fixed

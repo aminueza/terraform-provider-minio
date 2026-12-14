@@ -1,0 +1,51 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Server"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+~> **Warning:** A decommission is meant to retire a pool for good. While it runs and after it completes, MinIO writes no new data to the pool, and a completed decommission leaves the pool empty. Plan it like any other removal of hardware.
+
+Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_pool_decommission_start.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
+
+## After the decommission completes
+
+MinIO does not remove the pool by itself. Once `mc admin decommission status` (or the action, with `wait_for_completion`) reports the decommission complete, remove the pool's argument from the `minio server` command line of every server in the deployment and restart them all. Until then the pool stays in the deployment, empty and closed to writes.
+
+## Behavior
+
+`pool` names the pool exactly as on the `minio server` command line, for example `http://minio{5...8}/data{1...4}`; `mc admin decommission status` lists the pools in this form. The action decommissions one pool per invocation.
+
+Before it starts anything, the action reads the deployment's pools and fails, without starting a decommission, when:
+
+- no pool matches `pool`; the error lists the deployment's pools;
+- the deployment has a single pool, since the data has nowhere to go;
+- the pool or another pool is already being decommissioned (MinIO runs one at a time);
+- every other pool has already been decommissioned, or has a decommission that failed or was canceled. MinIO writes no new data to such a pool, so it would accept the decommission and then fail it object by object.
+
+A pool whose decommission has already completed is not decommissioned again: the action reports it and succeeds. A pool whose decommission failed or was canceled is decommissioned again. MinIO also refuses a decommission while a pool rebalance runs; the action's error says so.
+
+With `wait_for_completion`, the action reports the objects and bytes moved until the decommission completes, and fails if it fails or is canceled, for example with `mc admin decommission cancel`. When `timeout` runs out first, the action fails, but the decommission keeps running on the server.
+
+Unlike the `minio_pool_decommission` resource, the action leaves nothing in state: destroying a configuration does not cancel a decommission that the action started.
+
+## Compatibility
+
+The decommission goes through MinIO's admin API, which is not part of S3. Before it starts anything, the action checks that the endpoint answers that API, and fails with an error that says so when it does not. `s3_compat_mode` does not change this: an action that cannot run is an error, never a silent skip.
+
+| Backend | Supported |
+| --- | --- |
+| MinIO | Yes, on deployments with two or more server pools started with the ellipsis syntax (`{1...n}`). |
+| RustFS | Not tested. |
+| Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, Ceph RADOS Gateway, Garage | No. These services have no MinIO admin API, and no decommission is started. |
+
+## Example Usage
+
+{{ tffile "examples/actions/minio_pool_decommission_start/action.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}

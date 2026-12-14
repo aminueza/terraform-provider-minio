@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
@@ -131,9 +130,10 @@ func TestAccMinioBatchJob_withoutWait(t *testing.T) {
 		CheckDestroy:      testAccCheckBatchJobsGone(&jobID),
 		Steps: []resource.TestStep{
 			{
-				Config: strings.Replace(testAccMinioBatchJobExpireConfig(bucket, "old/"), `wait_for_status = "completed"`, "", 1),
+				Config: testAccMinioBatchJobExpireConfigWait(bucket, "old/", ""),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCaptureBatchJobID("minio_batch_job.expire", &jobID),
+					resource.TestCheckNoResourceAttr("minio_batch_job.expire", "wait_for_status"),
 					resource.TestMatchResourceAttr("minio_batch_job.expire", "status", regexp.MustCompile(`^(started|completed)$`)),
 				),
 			},
@@ -146,11 +146,20 @@ func TestAccMinioBatchJob_replicate(t *testing.T) {
 }
 
 func testAccMinioBatchJobExpireConfig(bucket, prefix string) string {
+	return testAccMinioBatchJobExpireConfigWait(bucket, prefix, "completed")
+}
+
+// testAccMinioBatchJobExpireConfigWait leaves wait_for_status out when
+// waitFor is empty.
+func testAccMinioBatchJobExpireConfigWait(bucket, prefix, waitFor string) string {
+	wait := ""
+	if waitFor != "" {
+		wait = fmt.Sprintf("  wait_for_status = %q\n", waitFor)
+	}
 	return fmt.Sprintf(`
 resource "minio_batch_job" "expire" {
-  job_type        = "expire"
-  wait_for_status = "completed"
-  job_yaml        = <<-EOT
+  job_type = "expire"
+%s  job_yaml = <<-EOT
     expire:
       apiVersion: v1
       bucket: %s
@@ -159,7 +168,7 @@ resource "minio_batch_job" "expire" {
         - type: object
   EOT
 }
-`, bucket, prefix)
+`, wait, bucket, prefix)
 }
 
 // testAccCreateBatchJobBucket creates the bucket and objects outside

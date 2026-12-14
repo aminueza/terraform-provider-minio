@@ -464,6 +464,16 @@ func ServerConfigBrowserConfig(d *schema.ResourceData, meta interface{}) *S3Mini
 	}
 }
 
+func ServerConfigILMConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigILM {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioServerConfigILM{
+		MinioAdmin:        m.S3Admin,
+		TransitionWorkers: d.Get("transition_workers").(int),
+		ExpirationWorkers: d.Get("expiration_workers").(int),
+	}
+}
+
 func ServerConfigSiteConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigSite {
 	m := meta.(*S3MinioClient)
 	return &S3MinioServerConfigSite{

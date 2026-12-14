@@ -618,6 +618,12 @@ type S3MinioServerConfigBrowser struct {
 	ReferrerPolicy        string
 }
 
+type S3MinioServerConfigILM struct {
+	MinioAdmin        *madmin.AdminClient
+	TransitionWorkers int
+	ExpirationWorkers int
+}
+
 type S3MinioServerConfigSite struct {
 	MinioAdmin *madmin.AdminClient
 	Name       string

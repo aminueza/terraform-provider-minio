@@ -12,6 +12,12 @@ History older than 3.39.0 lives in the
 
 ### Added
 
+- `minio_server_config_ilm` resource. It sets the `transition_workers` and
+  `expiration_workers` of MinIO's `ilm` subsystem, which MinIO applies without
+  a restart, as validated numbers instead of strings in `minio_config`. An
+  attribute left out of the configuration, or a destroy, puts back the MinIO
+  default of 100, and a count changed outside Terraform shows in the next plan
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
 - `minio_service_restart` action (Terraform 1.14 or later). It restarts the
   MinIO server and, by default, waits until the admin API answers again,
   reporting each phase as action progress. Use it from `terraform apply

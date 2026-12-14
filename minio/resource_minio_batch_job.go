@@ -102,8 +102,7 @@ func minioReadBatchJob(ctx context.Context, d *schema.ResourceData, meta interfa
 
 	_, err := batchConfig.MinioAdmin.DescribeBatchJob(ctx, jobID)
 	if err != nil {
-		errResp := madmin.ToErrorResponse(err)
-		if errResp.Code == "XMinioBatchJobNotFound" {
+		if isBatchJobNotFoundError(err) {
 			tflog.Debug(ctx, fmt.Sprintf("Batch job %s not found, removing from state", jobID))
 			d.SetId("")
 			return nil
@@ -111,12 +110,19 @@ func minioReadBatchJob(ctx context.Context, d *schema.ResourceData, meta interfa
 		return NewResourceError("describing batch job", jobID, err)
 	}
 
+	// MinIO answers the status from a progress record that the job's worker
+	// writes only once it starts, so a job that DescribeBatchJob just found
+	// can still be XMinioAdminNoSuchJob here, right after it was submitted.
+	statusStr := "started"
 	status, err := batchConfig.MinioAdmin.BatchJobStatus(ctx, jobID)
-	if err != nil {
+	switch {
+	case err == nil:
+		statusStr = bareStatus(status)
+	case isBatchJobNotFoundError(err):
+		tflog.Debug(ctx, fmt.Sprintf("Batch job %s has no status yet, reporting it as started", jobID))
+	default:
 		return NewResourceError("getting batch job status", jobID, err)
 	}
-
-	statusStr := bareStatus(status)
 
 	if err := d.Set("job_id", jobID); err != nil {
 		return NewResourceError("setting job_id", jobID, err)
@@ -141,8 +147,7 @@ func minioDeleteBatchJob(ctx context.Context, d *schema.ResourceData, meta inter
 	tflog.Debug(ctx, fmt.Sprintf("Deleting (cancelling) batch job: %s", jobID))
 
 	if err := batchConfig.MinioAdmin.CancelBatchJob(ctx, jobID); err != nil {
-		errResp := madmin.ToErrorResponse(err)
-		if errResp.Code == "XMinioBatchJobNotFound" {
+		if isBatchJobNotFoundError(err) {
 			tflog.Debug(ctx, fmt.Sprintf("Batch job %s already not found, skipping cancel", jobID))
 			d.SetId("")
 			return nil
@@ -154,6 +159,13 @@ func minioDeleteBatchJob(ctx context.Context, d *schema.ResourceData, meta inter
 	d.SetId("")
 
 	return nil
+}
+
+// isBatchJobNotFoundError reports MinIO's answer for a job it does not know,
+// for example one cancelled outside Terraform: XMinioAdminNoSuchJob, "The
+// specified job does not exist".
+func isBatchJobNotFoundError(err error) bool {
+	return madmin.ToErrorResponse(err).Code == "XMinioAdminNoSuchJob"
 }
 
 func validateBatchJobType(ctx context.Context, admin *madmin.AdminClient, jobType string) diag.Diagnostics {

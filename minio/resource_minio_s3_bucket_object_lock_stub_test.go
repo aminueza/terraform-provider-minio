@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
@@ -125,11 +124,10 @@ func TestMinioReadBucket_objectLocking(t *testing.T) {
 				w.WriteHeader(http.StatusOK)
 			})
 
-			d := schema.TestResourceDataRaw(t, resourceMinioBucket().Schema, map[string]interface{}{
+			d := testResourceDataWithIdentity(t, resourceMinioBucket(), map[string]interface{}{
 				"bucket":         bucket,
 				"object_locking": tc.initialLock,
-			})
-			d.SetId(bucket)
+			}, bucket)
 
 			diags := minioReadBucket(context.Background(), d, &S3MinioClient{
 				S3Client:          s3Client,

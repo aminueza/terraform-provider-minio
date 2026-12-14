@@ -56,6 +56,14 @@ resource "minio_s3_bucket" "customer" {
 
 Import is supported using the following syntax:
 
+In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `identity` attribute, for example:
+
+{{ tffile "examples/resources/minio_s3_bucket/import-by-identity.tf" }}
+
+{{ .IdentitySchemaMarkdown | trimspace }}
+
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used with the bucket name, for example:
+
 ```shell
 # S3 buckets can be imported using the bucket name
 terraform import minio_s3_bucket.example bucket-name

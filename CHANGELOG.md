@@ -58,6 +58,17 @@ History older than 3.39.0 lives in the
   lack it, and its error on a single-pool deployment says why MinIO refuses
   the rebalance
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+- `minio_pool_decommission_start` action (Terraform 1.14 or later). It starts
+  the decommission of a server pool, named as on the `minio server` command
+  line, and with `wait_for_completion` reports the objects and bytes moved
+  until it completes, failing if the decommission fails or is canceled. Before
+  starting, it refuses with an explanation an unknown pool, a single-pool
+  deployment, a decommission already running, and the last pool that still
+  takes writes, which MinIO would accept and then fail. A decommission cannot
+  be undone: once it completes, remove the pool from the command line of
+  every server and restart them. Like the other admin actions, it fails
+  without starting anything on backends without MinIO's admin API
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
 
 ### Fixed
 

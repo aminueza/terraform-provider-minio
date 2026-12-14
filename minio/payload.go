@@ -541,6 +541,20 @@ type poolRebalanceStartActionModel struct {
 	Timeout           types.String `tfsdk:"timeout"`
 }
 
+// poolDecommissionStartAction is the minio_pool_decommission_start action.
+// pollInterval is a field so the unit tests can follow a decommission
+// without sleeping. See issue #1523.
+type poolDecommissionStartAction struct {
+	config       *S3MinioConfig
+	pollInterval time.Duration
+}
+
+type poolDecommissionStartActionModel struct {
+	Pool              types.String `tfsdk:"pool"`
+	WaitForCompletion types.Bool   `tfsdk:"wait_for_completion"`
+	Timeout           types.String `tfsdk:"timeout"`
+}
+
 type stsCredentialsEphemeralResource struct {
 	config *S3MinioConfig
 }

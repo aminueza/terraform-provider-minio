@@ -1,10 +1,12 @@
 package minio
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -115,5 +117,107 @@ func TestIsDecommissionCancelError(t *testing.T) {
 				t.Fatalf("isDecommissionCancelError(%v) = %v, want %v", tc.err, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestDecommissionInProgress(t *testing.T) {
+	t.Parallel()
+
+	started := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name string
+		info *madmin.PoolDecommissionInfo
+		want bool
+	}{
+		{name: "no_record", info: nil, want: false},
+		{name: "never_started", info: &madmin.PoolDecommissionInfo{}, want: false},
+		{name: "running", info: &madmin.PoolDecommissionInfo{StartTime: started}, want: true},
+		{name: "complete", info: &madmin.PoolDecommissionInfo{StartTime: started, Complete: true}, want: false},
+		{name: "failed", info: &madmin.PoolDecommissionInfo{Failed: true}, want: false},
+		{name: "canceled", info: &madmin.PoolDecommissionInfo{Canceled: true}, want: false},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := decommissionInProgress(tc.info); got != tc.want {
+				t.Fatalf("decommissionInProgress(%+v) = %v, want %v", tc.info, got, tc.want)
+			}
+		})
+	}
+}
+
+// Destroying the resource after the decommission completed must leave the
+// pool complete. MinIO accepts a cancel of a completed decommission and
+// records the pool as canceled instead. Needs a disposable deployment with at
+// least two pools, like TestAccMinioPoolDecommission_basic; it decommissions
+// pool 1.
+func TestAccMinioPoolDecommission_destroyKeepsCompletedDecommission(t *testing.T) {
+	if os.Getenv("RUN_POOL_DECOMMISSION_ACC") != "1" {
+		t.Skip("skipping pool decommission test; set RUN_POOL_DECOMMISSION_ACC=1 to enable (needs a disposable MinIO with at least two pools; pool 1 is decommissioned)")
+	}
+
+	// Sequential on purpose: a decommission makes the pool read-only for
+	// every other test on the deployment.
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheck(t) },
+		ProviderFactories: testAccProviders,
+		CheckDestroy:      testAccCheckPoolDecommissionComplete(1),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccMinioPoolDecommissionConfig(1),
+				Check: resource.ComposeTestCheckFunc(
+					testAccWaitForPoolDecommission(1, 5*time.Minute),
+					testAccCheckPoolDecommissionComplete(1),
+				),
+			},
+		},
+	})
+}
+
+func testAccPoolStatusByIndex(poolIndex int) (madmin.PoolStatus, error) {
+	admin := testAccClient().S3Admin
+	pools, err := admin.ListPoolsStatus(context.Background())
+	if err != nil {
+		return madmin.PoolStatus{}, fmt.Errorf("listing pools: %w", err)
+	}
+	endpoint, err := findPoolEndpointByID(pools, poolIndex)
+	if err != nil {
+		return madmin.PoolStatus{}, err
+	}
+	return admin.StatusPool(context.Background(), endpoint)
+}
+
+func testAccWaitForPoolDecommission(poolIndex int, timeout time.Duration) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		deadline := time.Now().Add(timeout)
+		for {
+			status, err := testAccPoolStatusByIndex(poolIndex)
+			if err != nil {
+				return err
+			}
+			if !decommissionInProgress(status.Decommission) {
+				return nil
+			}
+			if time.Now().After(deadline) {
+				return fmt.Errorf("pool %d is still decommissioning after %s", poolIndex, timeout)
+			}
+			time.Sleep(time.Second)
+		}
+	}
+}
+
+func testAccCheckPoolDecommissionComplete(poolIndex int) func(*terraform.State) error {
+	return func(*terraform.State) error {
+		status, err := testAccPoolStatusByIndex(poolIndex)
+		if err != nil {
+			return err
+		}
+		info := status.Decommission
+		if info == nil || !info.Complete || info.Canceled || info.Failed {
+			return fmt.Errorf("pool %d decommission = %+v, want complete and neither canceled nor failed", poolIndex, info)
+		}
+		return nil
 	}
 }

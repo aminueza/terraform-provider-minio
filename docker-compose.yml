@@ -195,7 +195,9 @@ services:
         go mod download
         go mod verify
         echo 'Running tests...'
-        go test -v -failfast -timeout 30m -coverprofile=coverage.out -covermode=atomic ./minio/... $${TEST_PATTERN:+-run $$TEST_PATTERN}
+        # -p 1 runs the minio and minio/identitytest packages one after the
+        # other: both use the same MinIO, and tests in minio restart it.
+        go test -v -failfast -p 1 -timeout 30m -coverprofile=coverage.out -covermode=atomic ./minio/... $${TEST_PATTERN:+-run $$TEST_PATTERN}
     environment:
       TF_ACC: "1"
       # Admin API version for madmin-go/v4. The pinned MinIO image only speaks

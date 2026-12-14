@@ -204,6 +204,7 @@ func (p *frameworkProvider) Actions(_ context.Context) []func() action.Action {
 		NewServiceRestartAction,
 		NewAbortIncompleteUploadsAction,
 		NewPoolRebalanceStartAction,
+		NewPoolDecommissionStartAction,
 	}
 }
 

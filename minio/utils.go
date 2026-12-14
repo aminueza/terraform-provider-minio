@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/structure"
+	"github.com/minio/madmin-go/v4"
 	"github.com/minio/minio-go/v7"
 )
 
@@ -401,4 +402,17 @@ func isNotifyTargetMissingError(err error) bool {
 	return strings.Contains(errMsg, "not found") ||
 		strings.Contains(errMsg, "does not exist") ||
 		strings.Contains(errMsg, "there is no target")
+}
+
+// serverConfigSubsystemParams reads a single-target config subsystem with
+// get-config-kv and returns its key=value pairs. The server prints the
+// subsystem name first ("ilm transition_workers=100 ..."), followed by every
+// key of the subsystem, defaults included.
+func serverConfigSubsystemParams(ctx context.Context, admin *madmin.AdminClient, subsystem string) (map[string]string, error) {
+	data, err := admin.GetConfigKV(ctx, subsystem)
+	if err != nil {
+		return nil, err
+	}
+	value, _ := strings.CutPrefix(strings.TrimSpace(string(data)), subsystem+" ")
+	return parseConfigParams(value), nil
 }

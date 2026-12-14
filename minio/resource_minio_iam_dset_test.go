@@ -219,10 +219,16 @@ func TestIAMReadAndDeleteDSetAgainstStubAdmin(t *testing.T) {
 		client := newIAMStubClient(t, "", `{"status":"enabled"}`)
 		// No "name" in the raw config on purpose: the read must populate it
 		// from the resource id.
-		dUser := schema.TestResourceDataRaw(t, resourceMinioIAMUser().Schema, map[string]interface{}{})
-		dUser.SetId("carol")
+		dUser := testResourceDataWithIdentity(t, resourceMinioIAMUser(), map[string]interface{}{}, "carol")
 		if diags := minioReadUser(ctx, dUser, client); diags.HasError() {
 			t.Fatalf("minioReadUser failed: %v", diags)
+		}
+		userIdentity, err := dUser.Identity()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := userIdentity.Get("name").(string); got != "carol" {
+			t.Fatalf("identity name = %q, want %q", got, "carol")
 		}
 		if got := dUser.Get("name").(string); got != "carol" {
 			t.Fatalf("name = %q, want %q", got, "carol")

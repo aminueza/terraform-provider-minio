@@ -288,7 +288,11 @@ func minioReadIdpOpenIdConfig(ctx context.Context, d *schema.ResourceData, meta 
 	}
 
 	if v, ok := cfgMap["enable"]; ok {
-		if setErr := d.Set("enable", v == "on"); setErr != nil {
+		enable, parseErr := parseMinioBool(v)
+		if parseErr != nil {
+			return NewResourceError("parsing enable", cfgName, parseErr)
+		}
+		if setErr := d.Set("enable", enable); setErr != nil {
 			return NewResourceError("setting enable", cfgName, setErr)
 		}
 	}

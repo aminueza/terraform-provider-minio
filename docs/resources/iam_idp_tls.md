@@ -15,7 +15,7 @@ MinIO has a single `identity_tls` configuration. Clients that present a certific
 
 **NOTE:** `identity_tls` is not applied until the MinIO server restarts. Until then `restart_required` is `true`, and the state keeps the configured values instead of the ones the running server reports. The setting only has an effect when the server runs with TLS and with `MINIO_IDENTITY_TLS_ENABLE=on`, and `MINIO_IDENTITY_TLS_SKIP_VERIFY` set in the server environment takes precedence over `skip_verify`.
 
-See the [MinIO AssumeRoleWithCertificate documentation](https://min.io/docs/minio/linux/developers/security-token-service/AssumeRoleWithCertificate.html) for more details.
+See the [MinIO AssumeRoleWithCertificate documentation](https://github.com/minio/minio/blob/master/docs/sts/tls.md) for more details.
 
 ## Example Usage
 

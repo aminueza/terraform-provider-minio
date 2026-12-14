@@ -48,7 +48,7 @@ History older than 3.39.0 lives in the
   decommission: the pool then read `canceled` instead of `decommissioned`,
   although its data had already moved off it. Delete now cancels only a
   decommission still in progress
-  ([#1532](https://github.com/aminueza/terraform-provider-minio/pull/1532)).
+  ([#1535](https://github.com/aminueza/terraform-provider-minio/pull/1535)).
 
 - `minio_batch_job` without `wait_for_status` no longer fails its create, most
   of the time, with "The specified job does not exist". MinIO has no status

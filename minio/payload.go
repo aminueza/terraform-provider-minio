@@ -647,6 +647,24 @@ type S3MinioServerConfigBrowser struct {
 	ReferrerPolicy        string
 }
 
+type S3MinioServerConfigILM struct {
+	MinioAdmin        *madmin.AdminClient
+	TransitionWorkers int
+	ExpirationWorkers int
+}
+
+type S3MinioServerConfigBatch struct {
+	MinioAdmin             *madmin.AdminClient
+	ReplicationWorkersWait string
+	KeyRotationWorkersWait string
+	ExpirationWorkersWait  string
+}
+
+type S3MinioServerConfigDrive struct {
+	MinioAdmin *madmin.AdminClient
+	MaxTimeout string
+}
+
 type S3MinioServerConfigSite struct {
 	MinioAdmin *madmin.AdminClient
 	Name       string

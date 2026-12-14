@@ -487,6 +487,36 @@ func ServerConfigBrowserConfig(d *schema.ResourceData, meta interface{}) *S3Mini
 	}
 }
 
+func ServerConfigILMConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigILM {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioServerConfigILM{
+		MinioAdmin:        m.S3Admin,
+		TransitionWorkers: d.Get("transition_workers").(int),
+		ExpirationWorkers: d.Get("expiration_workers").(int),
+	}
+}
+
+func ServerConfigBatchConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigBatch {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioServerConfigBatch{
+		MinioAdmin:             m.S3Admin,
+		ReplicationWorkersWait: d.Get("replication_workers_wait").(string),
+		KeyRotationWorkersWait: d.Get("keyrotation_workers_wait").(string),
+		ExpirationWorkersWait:  d.Get("expiration_workers_wait").(string),
+	}
+}
+
+func ServerConfigDriveConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigDrive {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioServerConfigDrive{
+		MinioAdmin: m.S3Admin,
+		MaxTimeout: d.Get("max_timeout").(string),
+	}
+}
+
 func ServerConfigSiteConfig(d *schema.ResourceData, meta interface{}) *S3MinioServerConfigSite {
 	m := meta.(*S3MinioClient)
 	return &S3MinioServerConfigSite{

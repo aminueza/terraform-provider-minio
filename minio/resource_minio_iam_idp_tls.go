@@ -96,7 +96,19 @@ func minioReadIdpTLS(ctx context.Context, d *schema.ResourceData, meta interface
 		}
 	}
 
-	if diags := setResourceField(d, "skip_verify", cfgMap["skip_verify"] == "on", idpTLSSubsystem); diags != nil {
+	return readIdpTLSFields(cfgMap, d)
+}
+
+func readIdpTLSFields(cfgMap map[string]string, d *schema.ResourceData) diag.Diagnostics {
+	skipVerify := false
+	if v := cfgMap["skip_verify"]; v != "" {
+		parsed, err := parseMinioBool(v)
+		if err != nil {
+			return NewResourceError("parsing skip_verify", idpTLSSubsystem, err)
+		}
+		skipVerify = parsed
+	}
+	if diags := setResourceField(d, "skip_verify", skipVerify, idpTLSSubsystem); diags != nil {
 		return diags
 	}
 	return setResourceField(d, "comment", cfgMap["comment"], idpTLSSubsystem)

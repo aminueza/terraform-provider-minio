@@ -528,7 +528,7 @@ func mergeSchemas(common, specific map[string]*schema.Schema) map[string]*schema
 	return result
 }
 
-func notifyReadCommonFields(cfgMap map[string]string, d *schema.ResourceData) diag.Diagnostics {
+func notifyReadEnable(cfgMap map[string]string, d *schema.ResourceData) diag.Diagnostics {
 	// The server prints enable only when it is off (SubsysInfo.WriteTo),
 	// so a response without it means the target is on.
 	enabled := true
@@ -539,7 +539,11 @@ func notifyReadCommonFields(cfgMap map[string]string, d *schema.ResourceData) di
 		}
 		enabled = parsed
 	}
-	if diags := setResourceField(d, "enable", enabled, d.Id()); diags != nil {
+	return setResourceField(d, "enable", enabled, d.Id())
+}
+
+func notifyReadCommonFields(cfgMap map[string]string, d *schema.ResourceData) diag.Diagnostics {
+	if diags := notifyReadEnable(cfgMap, d); diags != nil {
 		return diags
 	}
 	if diags := notifySetInt(d, cfgMap, "queue_limit", "queue_limit"); diags != nil {

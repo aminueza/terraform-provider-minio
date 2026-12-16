@@ -188,3 +188,38 @@ func TestBuildLambdaWebhookCfg(t *testing.T) {
 		t.Errorf("buildLambdaWebhookCfg() = %q, want %q", got, want)
 	}
 }
+
+func TestReadLambdaWebhookFieldsEnable(t *testing.T) {
+	cases := []struct {
+		name      string
+		server    map[string]string
+		want      bool
+		wantError bool
+	}{
+		{name: "not printed", server: map[string]string{"endpoint": "http://lambda:8080/fn"}, want: true},
+		{name: "on", server: map[string]string{"enable": "on"}, want: true},
+		{name: "true", server: map[string]string{"enable": "true"}, want: true},
+		{name: "1", server: map[string]string{"enable": "1"}, want: true},
+		{name: "enabled", server: map[string]string{"enable": "enabled"}, want: true},
+		{name: "off", server: map[string]string{"enable": "off"}},
+		{name: "false", server: map[string]string{"enable": "false"}},
+		{name: "0", server: map[string]string{"enable": "0"}},
+		{name: "disabled", server: map[string]string{"enable": "disabled"}},
+		{name: "unknown", server: map[string]string{"enable": "yes"}, wantError: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := resourceMinioLambdaWebhook().TestResourceData()
+			if err := d.Set("enable", !tc.want); err != nil {
+				t.Fatalf("setting enable: %v", err)
+			}
+			diags := readLambdaWebhookFields(tc.server, d)
+			if diags.HasError() != tc.wantError {
+				t.Fatalf("diagnostics = %v, want error %v", diags, tc.wantError)
+			}
+			if got := d.Get("enable").(bool); !tc.wantError && got != tc.want {
+				t.Errorf("enable = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

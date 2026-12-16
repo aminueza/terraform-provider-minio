@@ -247,3 +247,39 @@ func TestSingletonRunningConfigMatchesState(t *testing.T) {
 		})
 	}
 }
+
+func TestReadIdpTLSFieldsSkipVerify(t *testing.T) {
+	cases := []struct {
+		name      string
+		server    map[string]string
+		want      bool
+		wantError bool
+	}{
+		{name: "on", server: map[string]string{"skip_verify": "on"}, want: true},
+		{name: "true", server: map[string]string{"skip_verify": "true"}, want: true},
+		{name: "1", server: map[string]string{"skip_verify": "1"}, want: true},
+		{name: "enabled", server: map[string]string{"skip_verify": "enabled"}, want: true},
+		{name: "off", server: map[string]string{"skip_verify": "off"}},
+		{name: "false", server: map[string]string{"skip_verify": "false"}},
+		{name: "0", server: map[string]string{"skip_verify": "0"}},
+		{name: "disabled", server: map[string]string{"skip_verify": "disabled"}},
+		{name: "empty", server: map[string]string{"skip_verify": ""}},
+		{name: "not printed", server: map[string]string{"comment": "x"}},
+		{name: "unknown", server: map[string]string{"skip_verify": "yes"}, wantError: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d := resourceMinioIAMIdpTLS().TestResourceData()
+			if err := d.Set("skip_verify", !tc.want); err != nil {
+				t.Fatalf("setting skip_verify: %v", err)
+			}
+			diags := readIdpTLSFields(tc.server, d)
+			if diags.HasError() != tc.wantError {
+				t.Fatalf("diagnostics = %v, want error %v", diags, tc.wantError)
+			}
+			if got := d.Get("skip_verify").(bool); !tc.wantError && got != tc.want {
+				t.Errorf("skip_verify = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

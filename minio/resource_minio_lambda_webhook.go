@@ -105,10 +105,5 @@ func readLambdaWebhookFields(cfgMap map[string]string, d *schema.ResourceData) d
 	if diags := notifySetPresentStrings(d, cfgMap, "endpoint", "client_cert", "client_key", "comment"); diags != nil {
 		return diags
 	}
-	// The server prints enable only when it is off (SubsysInfo.WriteTo).
-	enabled := true
-	if v, ok := cfgMap["enable"]; ok {
-		enabled = v == "on"
-	}
-	return setResourceField(d, "enable", enabled, d.Id())
+	return notifyReadEnable(cfgMap, d)
 }

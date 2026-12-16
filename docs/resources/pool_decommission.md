@@ -2,18 +2,18 @@
 page_title: "minio_pool_decommission Resource - terraform-provider-minio"
 subcategory: "Server"
 description: |-
-  Decommissions a storage pool from a MinIO cluster. WARNING: this is a destructive and irreversible operation — once decommission completes, MinIO removes the pool and the data on it cannot be recovered via Terraform. Ensure all data has been migrated before applying.
+  Decommissions a storage pool from a MinIO cluster. WARNING: this is a destructive and irreversible operation — once decommission completes, the pool and the data on it cannot be recovered via Terraform. Ensure all data has been migrated before applying.
   Create returns as soon as MinIO accepts the request; the decommission then runs asynchronously on the server. Refresh the resource (or read the minio_pool_status data source) to observe progress in the state and status attributes.
-  Destroying the resource cancels a decommission that is still in progress. A decommission that completed, failed or was canceled is left as it is, and so is a pool already removed from the cluster.
+  Destroying the resource cancels a decommission that is still in progress. A decommission that completed, failed or was canceled is left as it is, and so is a pool already removed from the cluster. After a completed decommission, remove the pool from the command line of every MinIO server and restart them.
 ---
 
 # minio_pool_decommission (Resource)
 
-Decommissions a storage pool from a MinIO cluster. WARNING: this is a destructive and irreversible operation — once decommission completes, MinIO removes the pool and the data on it cannot be recovered via Terraform. Ensure all data has been migrated before applying.
+Decommissions a storage pool from a MinIO cluster. WARNING: this is a destructive and irreversible operation — once decommission completes, the pool and the data on it cannot be recovered via Terraform. Ensure all data has been migrated before applying.
 
 Create returns as soon as MinIO accepts the request; the decommission then runs asynchronously on the server. Refresh the resource (or read the `minio_pool_status` data source) to observe progress in the `state` and `status` attributes.
 
-Destroying the resource cancels a decommission that is still in progress. A decommission that completed, failed or was canceled is left as it is, and so is a pool already removed from the cluster.
+Destroying the resource cancels a decommission that is still in progress. A decommission that completed, failed or was canceled is left as it is, and so is a pool already removed from the cluster. After a completed decommission, remove the pool from the command line of every MinIO server and restart them.
 
 -> **WARNING:** This is a destructive and irreversible operation. Once decommission completes, the pool cannot be recovered. Ensure all data has been migrated before applying.
 

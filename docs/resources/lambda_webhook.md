@@ -2,12 +2,12 @@
 page_title: "minio_lambda_webhook Resource - terraform-provider-minio"
 subcategory: "Server"
 description: |-
-  Manages a MinIO lambda webhook target. MinIO calls the endpoint for S3 Object Lambda requests (GetObject with the lambdaArn parameter set to arn:minio:s3-object-lambda:::webhook) and returns the endpoint's response instead of the stored object. MinIO checks that the endpoint of every enabled lambda target answers when a lambda target is written. A new or changed target takes effect after a server restart.
+  Manages a MinIO lambda webhook target. MinIO calls the endpoint for S3 Object Lambda requests (GetObject with the lambdaArn parameter set to arn:minio:s3-object-lambda:REGION:NAME:webhook) and returns the endpoint's response instead of the stored object. MinIO checks that the endpoint of every enabled lambda target answers when a lambda target is written. A new or changed target takes effect after a server restart.
 ---
 
 # minio_lambda_webhook (Resource)
 
-Manages a MinIO lambda webhook target. MinIO calls the endpoint for S3 Object Lambda requests (GetObject with the lambdaArn parameter set to arn:minio:s3-object-lambda:<region>:<name>:webhook) and returns the endpoint's response instead of the stored object. MinIO checks that the endpoint of every enabled lambda target answers when a lambda target is written. A new or changed target takes effect after a server restart.
+Manages a MinIO lambda webhook target. MinIO calls the endpoint for S3 Object Lambda requests (GetObject with the lambdaArn parameter set to arn:minio:s3-object-lambda:REGION:NAME:webhook) and returns the endpoint's response instead of the stored object. MinIO checks that the endpoint of every enabled lambda target answers when a lambda target is written. A new or changed target takes effect after a server restart.
 
 A client invokes the function with a presigned `GetObject` request that carries `lambdaArn=arn:minio:s3-object-lambda:<region>:<name>:webhook`. MinIO posts the request details to the endpoint, and the endpoint answers with the transformed object.
 
@@ -46,7 +46,7 @@ resource "minio_lambda_webhook" "redact" {
 ### Required
 
 - `endpoint` (String) HTTP(S) endpoint of the lambda function.
-- `name` (String) Target name, the <name> part of the target's ARN. It cannot contain ':' or whitespace, which would split the ARN and the config key.
+- `name` (String) Target name, the NAME part of the target's ARN. It cannot contain ':' or whitespace, which would split the ARN and the config key.
 
 ### Optional
 

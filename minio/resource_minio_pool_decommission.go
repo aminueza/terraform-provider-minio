@@ -23,9 +23,9 @@ const (
 
 func resourceMinioPoolDecommission() *schema.Resource {
 	return &schema.Resource{
-		Description: "Decommissions a storage pool from a MinIO cluster. WARNING: this is a destructive and irreversible operation — once decommission completes, MinIO removes the pool and the data on it cannot be recovered via Terraform. Ensure all data has been migrated before applying.\n\n" +
+		Description: "Decommissions a storage pool from a MinIO cluster. WARNING: this is a destructive and irreversible operation — once decommission completes, the pool and the data on it cannot be recovered via Terraform. Ensure all data has been migrated before applying.\n\n" +
 			"Create returns as soon as MinIO accepts the request; the decommission then runs asynchronously on the server. Refresh the resource (or read the `minio_pool_status` data source) to observe progress in the `state` and `status` attributes.\n\n" +
-			"Destroying the resource cancels an in-progress decommission (no-op once the pool has already been removed).",
+			"Destroying the resource cancels a decommission that is still in progress. A decommission that completed, failed or was canceled is left as it is, and so is a pool already removed from the cluster. After a completed decommission, remove the pool from the command line of every MinIO server and restart them.",
 		CreateContext: minioCreatePoolDecommission,
 		ReadContext:   minioReadPoolDecommission,
 		DeleteContext: minioDeletePoolDecommission,
@@ -164,6 +164,25 @@ func minioDeletePoolDecommission(ctx context.Context, d *schema.ResourceData, me
 		return nil
 	}
 
+	poolStatus, err := admin.StatusPool(ctx, poolEndpoint)
+	if err != nil {
+		if isPoolNotFoundError(err) {
+			tflog.Debug(ctx, fmt.Sprintf("Pool index %d was removed during delete, treating as gone", poolIndex))
+			d.SetId("")
+			return nil
+		}
+		return NewResourceError("reading pool status before cancelling decommission", d.Id(), err)
+	}
+	// MinIO accepts a cancel of a completed decommission and records it as
+	// canceled instead of complete, which hides that the pool's data is
+	// already gone from it and that the pool must now be removed from the
+	// command line. So only a decommission still moving data is canceled.
+	if !decommissionRunning(poolStatus.Decommission) {
+		tflog.Debug(ctx, fmt.Sprintf("No decommission is running on pool index %d, nothing to cancel", poolIndex))
+		d.SetId("")
+		return nil
+	}
+
 	tflog.Debug(ctx, fmt.Sprintf("Cancelling decommission for pool index %d (endpoint: %s)", poolIndex, poolEndpoint))
 
 	if err := admin.CancelDecommissionPool(ctx, poolEndpoint); err != nil {
@@ -226,6 +245,14 @@ func findPoolEndpointByID(pools []madmin.PoolStatus, poolIndex int) (string, err
 	}
 
 	return "", fmt.Errorf("pool with index %d not found", poolIndex)
+}
+
+func isPoolNotFoundError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "specified pool") && strings.Contains(msg, "not found")
 }
 
 // isDecommissionCancelError reports whether err means there's nothing for

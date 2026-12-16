@@ -17,6 +17,9 @@ func resourceMinioS3BucketImportState(
 	d *schema.ResourceData,
 	meta interface{}) ([]*schema.ResourceData, error) {
 
+	if _, err := schema.ImportStatePassthroughWithIdentity("bucket")(ctx, d, meta); err != nil {
+		return nil, err
+	}
 	bucket := d.Id()
 
 	if diags := minioReadBucket(ctx, d, meta); diags.HasError() {

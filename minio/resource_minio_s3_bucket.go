@@ -53,6 +53,7 @@ func resourceMinioBucket() *schema.Resource {
 		Importer: &schema.ResourceImporter{
 			StateContext: resourceMinioS3BucketImportState,
 		},
+		Identity: stringResourceIdentity("bucket", "Name of the bucket"),
 
 		SchemaVersion: 0,
 
@@ -221,6 +222,9 @@ func minioCreateBucket(ctx context.Context, d *schema.ResourceData, meta interfa
 		return diags
 	}
 	d.SetId(bucket)
+	if diags := setStringResourceIdentity(d, "bucket", bucket); diags != nil {
+		return diags
+	}
 
 	timeout := d.Timeout(schema.TimeoutCreate)
 	waitTimeout := timeout - 30*time.Second
@@ -324,6 +328,10 @@ func minioReadBucket(ctx context.Context, d *schema.ResourceData, meta interface
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("Bucket [%s] exists!", d.Id()))
+
+	if diags := setStringResourceIdentity(d, "bucket", d.Id()); diags != nil {
+		return diags
+	}
 
 	if _, ok := d.GetOk("bucket"); !ok {
 		if diags := setResourceField(d, "bucket", d.Id(), d.Id()); diags != nil {

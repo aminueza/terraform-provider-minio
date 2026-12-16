@@ -26,8 +26,9 @@ func resourceMinioIAMUser() *schema.Resource {
 		UpdateContext: minioUpdateUser,
 		DeleteContext: minioDeleteUser,
 		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+			StateContext: schema.ImportStatePassthroughWithIdentity("name"),
 		},
+		Identity: stringResourceIdentity("name", "Name (access key) of the user"),
 
 		Schema: map[string]*schema.Schema{
 			"name": {
@@ -145,6 +146,9 @@ func minioCreateUser(ctx context.Context, d *schema.ResourceData, meta interface
 	}
 
 	d.SetId(accessKey)
+	if diags := setStringResourceIdentity(d, "name", accessKey); diags != nil {
+		return diags
+	}
 	storedSecret := secretKey
 	if hasSecretWO {
 		storedSecret = ""
@@ -239,6 +243,10 @@ func minioReadUser(ctx context.Context, d *schema.ResourceData, meta interface{}
 	}
 
 	tflog.Warn(ctx, fmt.Sprintf("(%v)", output))
+
+	if diags := setStringResourceIdentity(d, "name", d.Id()); diags != nil {
+		return diags
+	}
 
 	if _, ok := d.GetOk("name"); !ok {
 		if diags := setResourceField(d, "name", d.Id(), d.Id()); diags != nil {

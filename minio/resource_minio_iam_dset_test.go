@@ -197,12 +197,18 @@ func TestIAMReadAndDeleteDSetAgainstStubAdmin(t *testing.T) {
 			"description": "svc desc"
 		}`, "")
 
-		d := schema.TestResourceDataRaw(t, resourceMinioServiceAccount().Schema, map[string]interface{}{
+		d := testResourceDataWithIdentity(t, resourceMinioServiceAccount(), map[string]interface{}{
 			"target_user": "bob",
-		})
-		d.SetId("SVCKEY123456")
+		}, "SVCKEY123456")
 		if diags := minioReadServiceAccount(ctx, d, client); diags.HasError() {
 			t.Fatalf("minioReadServiceAccount failed: %v", diags)
+		}
+		identity, err := d.Identity()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := identity.Get("access_key").(string); got != "SVCKEY123456" {
+			t.Fatalf("identity access_key = %q, want %q", got, "SVCKEY123456")
 		}
 		if got := d.Get("access_key").(string); got != "SVCKEY123456" {
 			t.Fatalf("access_key = %q, want %q", got, "SVCKEY123456")
@@ -219,10 +225,16 @@ func TestIAMReadAndDeleteDSetAgainstStubAdmin(t *testing.T) {
 		client := newIAMStubClient(t, "", `{"status":"enabled"}`)
 		// No "name" in the raw config on purpose: the read must populate it
 		// from the resource id.
-		dUser := schema.TestResourceDataRaw(t, resourceMinioIAMUser().Schema, map[string]interface{}{})
-		dUser.SetId("carol")
+		dUser := testResourceDataWithIdentity(t, resourceMinioIAMUser(), map[string]interface{}{}, "carol")
 		if diags := minioReadUser(ctx, dUser, client); diags.HasError() {
 			t.Fatalf("minioReadUser failed: %v", diags)
+		}
+		userIdentity, err := dUser.Identity()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := userIdentity.Get("name").(string); got != "carol" {
+			t.Fatalf("identity name = %q, want %q", got, "carol")
 		}
 		if got := dUser.Get("name").(string); got != "carol" {
 			t.Fatalf("name = %q, want %q", got, "carol")

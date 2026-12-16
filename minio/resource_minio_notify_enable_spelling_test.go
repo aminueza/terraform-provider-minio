@@ -28,3 +28,11 @@ func TestNotifyReadCommonFields_EnableSpellings(t *testing.T) {
 		}
 	}
 }
+
+func TestNotifyReadCommonFields_UnknownEnableIsAnError(t *testing.T) {
+	r := &schema.Resource{Schema: map[string]*schema.Schema{"enable": {Type: schema.TypeBool, Optional: true}}}
+	d := r.TestResourceData()
+	if diags := notifyReadCommonFields(map[string]string{"enable": "yes"}, d); !diags.HasError() {
+		t.Fatal(`enable="yes": expected an error diagnostic`)
+	}
+}

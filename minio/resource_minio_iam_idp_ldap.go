@@ -179,8 +179,9 @@ func minioReadIdpLdap(ctx context.Context, d *schema.ResourceData, meta interfac
 		{"server_insecure", "server_insecure"},
 		{"server_starttls", "starttls"},
 	} {
+		// The server skips an empty value and keeps the default, false.
 		val := false
-		if v, ok := cfgMap[m.wire]; ok {
+		if v, ok := cfgMap[m.wire]; ok && v != "" {
 			parsed, parseErr := parseMinioBool(v)
 			if parseErr != nil {
 				return NewResourceError("parsing "+m.wire, "ldap", parseErr)

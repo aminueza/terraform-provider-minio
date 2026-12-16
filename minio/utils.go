@@ -421,9 +421,15 @@ func serverConfigSubsystemParams(ctx context.Context, admin *madmin.AdminClient,
 // set-config-kv stores a value as written. Unknown text is an error, not false.
 func parseMinioBool(v string) (bool, error) {
 	switch v {
-	case "1", "t", "T", "true", "TRUE", "True", "on", "ON", "On", "enabled", "ENABLED", "Enabled":
+	case "1", "t", "T", "true", "TRUE", "True", "on", "ON", "On":
 		return true, nil
-	case "0", "f", "F", "false", "FALSE", "False", "off", "OFF", "Off", "disabled", "DISABLED", "Disabled":
+	case "0", "f", "F", "false", "FALSE", "False", "off", "OFF", "Off":
+		return false, nil
+	}
+	if strings.EqualFold(v, "enabled") {
+		return true, nil
+	}
+	if strings.EqualFold(v, "disabled") {
 		return false, nil
 	}
 	return false, fmt.Errorf("unrecognized boolean value %q", v)

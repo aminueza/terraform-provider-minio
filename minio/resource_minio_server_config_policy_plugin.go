@@ -122,9 +122,9 @@ func minioServerConfigPolicyPluginRead(ctx context.Context, d *schema.ResourceDa
 		}
 	}
 
-	// The server treats a missing enable_http2 key as off.
+	// The server treats a missing or empty enable_http2 key as off.
 	enabled := false
-	if v, ok := cfgMap["enable_http2"]; ok {
+	if v, ok := cfgMap["enable_http2"]; ok && v != "" {
 		parsed, parseErr := parseMinioBool(v)
 		if parseErr != nil {
 			return NewResourceError("parsing enable_http2", serverConfigPolicyPluginKey, parseErr)

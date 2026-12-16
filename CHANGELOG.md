@@ -119,6 +119,25 @@ History older than 3.39.0 lives in the
   argument and ignored it. The log redacts request signatures, session tokens
   and SSE-C keys. Response bodies are logged only for failed requests
   ([#1507](https://github.com/aminueza/terraform-provider-minio/issues/1507)).
+- `minio_server_config_api`, `minio_server_config_browser`,
+  `minio_server_config_compression`, `minio_server_config_heal`,
+  `minio_server_config_region`, `minio_server_config_scanner`,
+  `minio_server_config_site` and `minio_server_config_storage_class` now read
+  their values when an environment variable of their subsystem is set on the
+  server. MinIO then prints a `# MINIO_...=` line before the subsystem's own
+  line, and the provider read nothing: a change made outside Terraform never
+  showed in the plan, an import stored only the id, and
+  `minio_server_config_site` never cleared `restart_required`. An import of
+  `minio_config` stored the `# MINIO_...=` line and the subsystem name in
+  `value`
+  ([#1537](https://github.com/aminueza/terraform-provider-minio/issues/1537)).
+- Boolean keys of the compression, policy plugin, LDAP, OpenID, notify and
+  audit webhook resources are now read the way MinIO parses them, so `true`,
+  `1`, `enabled` and the other spellings MinIO accepts read as on. Before, a
+  value other than `on` read as off, so a flag changed outside Terraform to
+  `true` planned no change. An empty value keeps the default where MinIO does
+  the same, and an unknown value is now an error instead of off
+  ([#1538](https://github.com/aminueza/terraform-provider-minio/issues/1538)).
 
 ### Security
 

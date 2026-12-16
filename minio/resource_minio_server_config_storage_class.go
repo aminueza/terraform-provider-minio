@@ -84,16 +84,7 @@ func minioServerConfigStorageClassRead(ctx context.Context, d *schema.ResourceDa
 		return NewResourceError("reading storage_class configuration", "storage_class", err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, "storage_class ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), "storage_class")
 	d.SetId("storage_class")
 
 	for _, f := range []string{"standard", "rrs", "comment"} {

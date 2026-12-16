@@ -266,16 +266,7 @@ func minioServerConfigApiRead(ctx context.Context, d *schema.ResourceData, meta 
 		return NewResourceError("reading api configuration", "api", err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, "api ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), "api")
 
 	d.SetId("api")
 

@@ -302,7 +302,9 @@ func notifyRead(nrc notifyResourceConfig) schema.ReadContextFunc {
 // notifyTargetConfigParams extracts the target's own key=value pairs from a
 // get-config-kv response. Any single-line response counts as the target's
 // own value, as the read always did; among several lines the target's line
-// is matched by its "key " prefix.
+// is matched by its "key " prefix, so the "# MINIO_...=" comment lines the
+// server prints first when an environment variable is set are skipped (issue
+// #1537).
 func notifyTargetConfigParams(response, configKey string) (cfgMap map[string]string, ok bool) {
 	configStr := strings.TrimSpace(response)
 	for _, line := range strings.Split(configStr, "\n") {

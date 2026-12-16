@@ -156,13 +156,13 @@ func minioReadConfig(ctx context.Context, d *schema.ResourceData, meta interface
 	tflog.Debug(ctx, fmt.Sprintf("Raw config data for key %s: %s", key, configStr))
 
 	valueToSet := configStr
-	if strings.HasPrefix(configStr, key+" ") {
-		// Format: "key subsys:target key1=value1 key2=value2" -> "key1=value1 key2=value2"
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			fullValue := strings.TrimSpace(parts[1])
-			tflog.Debug(ctx, fmt.Sprintf("Setting full value from MinIO: %s", fullValue))
-			valueToSet = fullValue
+	// Format: "key subsys:target key1=value1 key2=value2" -> "key1=value1 key2=value2".
+	// The server prints a "# MINIO_...=" line before it when an env var is set.
+	for _, line := range strings.Split(configStr, "\n") {
+		if fullValue, found := strings.CutPrefix(strings.TrimSpace(line), key+" "); found {
+			valueToSet = strings.TrimSpace(fullValue)
+			tflog.Debug(ctx, fmt.Sprintf("Setting full value from MinIO: %s", valueToSet))
+			break
 		}
 	}
 	if diags := setResourceField(d, "value", valueToSet, key); diags != nil {

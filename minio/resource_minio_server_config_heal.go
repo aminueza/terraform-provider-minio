@@ -89,16 +89,7 @@ func minioServerConfigHealRead(ctx context.Context, d *schema.ResourceData, meta
 		return NewResourceError("reading heal configuration", "heal", err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, "heal ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), "heal")
 	d.SetId("heal")
 
 	for _, f := range []string{"bitrotscan", "max_sleep", "max_io", "drive_workers"} {

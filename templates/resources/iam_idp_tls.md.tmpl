@@ -1,0 +1,32 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "IAM"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+MinIO has a single `identity_tls` configuration. Clients that present a certificate to the `AssumeRoleWithCertificate` STS API get temporary credentials for the policy named by the certificate's subject common name.
+
+**WARNING:** With `skip_verify = true`, MinIO accepts any client certificate, so any client can obtain temporary credentials for any policy, including admin policies. Only use it for debugging or testing.
+
+**NOTE:** `identity_tls` is not applied until the MinIO server restarts. Until then `restart_required` is `true`, and the state keeps the configured values instead of the ones the running server reports. The setting only has an effect when the server runs with TLS and with `MINIO_IDENTITY_TLS_ENABLE=on`, and `MINIO_IDENTITY_TLS_SKIP_VERIFY` set in the server environment takes precedence over `skip_verify`.
+
+See the [MinIO AssumeRoleWithCertificate documentation](https://github.com/minio/minio/blob/master/docs/sts/tls.md) for more details.
+
+## Example Usage
+
+{{ tffile "examples/resources/minio_iam_idp_tls/resource.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+The configuration can be imported using the fixed identifier `identity_tls`:
+
+```shell
+terraform import minio_iam_idp_tls.default identity_tls
+```

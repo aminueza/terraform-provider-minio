@@ -12,6 +12,25 @@ History older than 3.39.0 lives in the
 
 ### Added
 
+- `minio_iam_idp_tls` resource for the `identity_tls` configuration of the
+  X.509 client certificate STS API: `skip_verify` and `comment`, which so far
+  could only be set through `minio_config`. MinIO applies the configuration
+  after a restart, so `restart_required` stays `true` and the state keeps the
+  configured values until the server reports them
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
+- `minio_iam_idp_plugin` resource for the `identity_plugin` configuration
+  of the AssumeRoleWithCustomToken STS API: `url`, `auth_token`,
+  `role_policy`, `role_id` and `comment`. MinIO redacts `auth_token`, so it
+  is sensitive and the state keeps the configured value. Like
+  `minio_iam_idp_tls`, the configuration takes effect after a restart
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
+- `minio_lambda_webhook` resource for named `lambda_webhook` targets, the
+  S3 Object Lambda functions: `endpoint`, `auth_token`, `client_cert`,
+  `client_key`, `comment` and `enable`. It shares the notification targets'
+  restart handling: a new or changed target takes effect after a restart, and
+  `restart_required` stays `true` until the server reports it. MinIO redacts
+  `auth_token`, so the state keeps the configured value
+  ([#1521](https://github.com/aminueza/terraform-provider-minio/issues/1521)).
 - `minio_server_config_ilm` resource. It sets the `transition_workers` and
   `expiration_workers` of MinIO's `ilm` subsystem, which MinIO applies without
   a restart, as validated numbers instead of strings in `minio_config`. An

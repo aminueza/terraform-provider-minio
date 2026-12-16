@@ -1,0 +1,34 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "IAM"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+MinIO has a single `identity_plugin` configuration. A client calls the `AssumeRoleWithCustomToken` STS API with a token and the role ARN `arn:minio:iam:<region>::role/idmp-<role_id>`; MinIO sends the token to the plugin URL, and if the plugin accepts it, issues temporary credentials with the policies in `role_policy`.
+
+**NOTE:** MinIO calls the plugin URL when this configuration is written and refuses it if the URL cannot be reached, so the plugin service must be running before you apply. When Terraform manages the service too, add a `depends_on` on it to this resource.
+
+**NOTE:** `identity_plugin` is not applied until the MinIO server restarts. Until then `restart_required` is `true`, and the state keeps the configured values instead of the ones the running server reports. A server that starts with the plugin configured retries the plugin until it answers before it finishes loading IAM, so keep the service reachable while it is configured.
+
+See the [MinIO AssumeRoleWithCustomToken documentation](https://min.io/docs/minio/linux/developers/security-token-service/AssumeRoleWithCustomToken.html) for the request and response format the plugin must implement.
+
+## Example Usage
+
+{{ tffile "examples/resources/minio_iam_idp_plugin/resource.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+The configuration can be imported using the fixed identifier `identity_plugin`:
+
+```shell
+terraform import minio_iam_idp_plugin.default identity_plugin
+```
+
+Note: `auth_token` is not returned by the MinIO API and must be set in your configuration after import.

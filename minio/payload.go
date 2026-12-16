@@ -386,6 +386,21 @@ type S3MinioIdpLdap struct {
 	Enable             bool
 }
 
+type S3MinioIdpTLS struct {
+	MinioAdmin *madmin.AdminClient
+	SkipVerify bool
+	Comment    string
+}
+
+type S3MinioIdpPlugin struct {
+	MinioAdmin *madmin.AdminClient
+	URL        string
+	AuthToken  string
+	RolePolicy string
+	RoleID     string
+	Comment    string
+}
+
 type S3MinioIdpOpenId struct {
 	MinioAdmin   *madmin.AdminClient
 	Name         string

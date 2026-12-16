@@ -354,6 +354,8 @@ func newProvider(envVarPrefix ...string) *schema.Provider {
 
 			"minio_iam_idp_openid": resourceMinioIAMIdpOpenId(),
 			"minio_iam_idp_ldap":   resourceMinioIAMIdpLdap(),
+			"minio_iam_idp_tls":    resourceMinioIAMIdpTLS(),
+			"minio_iam_idp_plugin": resourceMinioIAMIdpPlugin(),
 
 			"minio_ilm_policy": resourceMinioILMPolicy(),
 			"minio_ilm_tier":   resourceMinioILMTier(),
@@ -378,6 +380,7 @@ func newProvider(envVarPrefix ...string) *schema.Provider {
 			"minio_server_config_batch":         resourceMinioServerConfigBatch(),
 			"minio_server_config_drive":         resourceMinioServerConfigDrive(),
 			"minio_logger_webhook":              resourceMinioLoggerWebhook(),
+			"minio_lambda_webhook":              resourceMinioLambdaWebhook(),
 			"minio_audit_kafka":                 resourceMinioAuditKafka(),
 			"minio_site_replication":            resourceMinioSiteReplication(),
 

@@ -332,6 +332,29 @@ func PrometheusScrapeConfig(d *schema.ResourceData, meta interface{}) *S3MinioPr
 	return payload
 }
 
+func IdpTLSConfig(d *schema.ResourceData, meta interface{}) *S3MinioIdpTLS {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioIdpTLS{
+		MinioAdmin: m.S3Admin,
+		SkipVerify: d.Get("skip_verify").(bool),
+		Comment:    getOptionalField(d, "comment", "").(string),
+	}
+}
+
+func IdpPluginConfig(d *schema.ResourceData, meta interface{}) *S3MinioIdpPlugin {
+	m := meta.(*S3MinioClient)
+
+	return &S3MinioIdpPlugin{
+		MinioAdmin: m.S3Admin,
+		URL:        d.Get("url").(string),
+		AuthToken:  getOptionalField(d, "auth_token", "").(string),
+		RolePolicy: d.Get("role_policy").(string),
+		RoleID:     getOptionalField(d, "role_id", "").(string),
+		Comment:    getOptionalField(d, "comment", "").(string),
+	}
+}
+
 func IdpLdapConfig(d *schema.ResourceData, meta interface{}) *S3MinioIdpLdap {
 	m := meta.(*S3MinioClient)
 

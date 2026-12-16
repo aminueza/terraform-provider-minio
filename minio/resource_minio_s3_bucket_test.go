@@ -15,7 +15,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/minio/madmin-go/v4"
 	"github.com/minio/minio-go/v7"
@@ -1877,8 +1876,7 @@ func TestMinioReadBucket_taggingNotImplemented(t *testing.T) {
 				t.Fatalf("creating S3 client: %v", err)
 			}
 
-			d := schema.TestResourceDataRaw(t, resourceMinioBucket().Schema, tc.rawConfig)
-			d.SetId("test-bucket")
+			d := testResourceDataWithIdentity(t, resourceMinioBucket(), tc.rawConfig, "test-bucket")
 
 			meta := &S3MinioClient{S3Client: s3Client}
 			if diags := minioReadBucket(context.Background(), d, meta); len(diags) > 0 {
@@ -2144,11 +2142,10 @@ func TestMinioReadBucket_unreadablePolicyKeepsAcl(t *testing.T) {
 				t.Fatalf("creating S3 client: %v", err)
 			}
 
-			d := schema.TestResourceDataRaw(t, resourceMinioBucket().Schema, map[string]interface{}{
+			d := testResourceDataWithIdentity(t, resourceMinioBucket(), map[string]interface{}{
 				"bucket": bucket,
 				"acl":    "public-read",
-			})
-			d.SetId(bucket)
+			}, bucket)
 
 			diags := minioReadBucket(context.Background(), d, &S3MinioClient{S3Client: s3Client, S3CompatMode: tc.compatMode})
 			if !policyRequested {
@@ -2304,8 +2301,7 @@ func TestMinioReadBucket_quota(t *testing.T) {
 				t.Fatalf("creating admin client: %v", err)
 			}
 
-			d := schema.TestResourceDataRaw(t, resourceMinioBucket().Schema, tc.rawConfig)
-			d.SetId("test-bucket")
+			d := testResourceDataWithIdentity(t, resourceMinioBucket(), tc.rawConfig, "test-bucket")
 
 			meta := &S3MinioClient{S3Client: s3Client, S3Admin: adminClient}
 			if diags := minioReadBucket(context.Background(), d, meta); len(diags) > 0 {
@@ -2384,11 +2380,10 @@ func TestMinioReadBucket_quotaUnsupportedFallsThrough(t *testing.T) {
 		t.Fatalf("creating admin client: %v", err)
 	}
 
-	d := schema.TestResourceDataRaw(t, resourceMinioBucket().Schema, map[string]interface{}{
+	d := testResourceDataWithIdentity(t, resourceMinioBucket(), map[string]interface{}{
 		"bucket": "test-bucket",
 		"quota":  1073741824,
-	})
-	d.SetId("test-bucket")
+	}, "test-bucket")
 
 	meta := &S3MinioClient{S3Client: s3Client, S3Admin: adminClient, S3CompatMode: true}
 	if diags := minioReadBucket(context.Background(), d, meta); len(diags) > 0 {

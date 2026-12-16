@@ -179,9 +179,14 @@ func minioReadIdpLdap(ctx context.Context, d *schema.ResourceData, meta interfac
 		{"server_insecure", "server_insecure"},
 		{"server_starttls", "starttls"},
 	} {
+		// The server skips an empty value and keeps the default, false.
 		val := false
-		if v, ok := cfgMap[m.wire]; ok {
-			val = v == "on"
+		if v, ok := cfgMap[m.wire]; ok && v != "" {
+			parsed, parseErr := parseMinioBool(v)
+			if parseErr != nil {
+				return NewResourceError("parsing "+m.wire, "ldap", parseErr)
+			}
+			val = parsed
 		}
 		if setErr := d.Set(m.schemaAttr, val); setErr != nil {
 			return NewResourceError("setting "+m.schemaAttr, "ldap", setErr)
@@ -190,7 +195,11 @@ func minioReadIdpLdap(ctx context.Context, d *schema.ResourceData, meta interfac
 
 	enableVal := true
 	if v, ok := cfgMap["enable"]; ok && v != "" {
-		enableVal = v == "on"
+		parsed, parseErr := parseMinioBool(v)
+		if parseErr != nil {
+			return NewResourceError("parsing enable", "ldap", parseErr)
+		}
+		enableVal = parsed
 	}
 	if setErr := d.Set("enable", enableVal); setErr != nil {
 		return NewResourceError("setting enable", "ldap", setErr)

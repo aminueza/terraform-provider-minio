@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
@@ -90,8 +89,7 @@ func TestBucketImportStateAgainstStubBackend(t *testing.T) {
 				t.Fatalf("creating S3 client: %v", err)
 			}
 
-			d := schema.TestResourceDataRaw(t, resourceMinioBucket().Schema, map[string]interface{}{})
-			d.SetId("test-bucket")
+			d := testResourceDataWithIdentity(t, resourceMinioBucket(), map[string]interface{}{}, "test-bucket")
 
 			meta := &S3MinioClient{S3Client: s3Client, MaxRetries: 1, RetryDelayMs: 1}
 			imported, err := resourceMinioS3BucketImportState(context.Background(), d, meta)

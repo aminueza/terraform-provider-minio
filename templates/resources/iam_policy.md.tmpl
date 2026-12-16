@@ -26,6 +26,16 @@ a group, use `minio_iam_group_policy_attachment`.
 
 Import is supported using the following syntax:
 
+In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `identity` attribute, for example:
+
+{{ tffile "examples/resources/minio_iam_policy/import-by-identity.tf" }}
+
+{{ .IdentitySchemaMarkdown | trimspace }}
+
+For a policy created with `name_prefix`, use the full generated name.
+
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used with the policy name, for example:
+
 ```shell
 # IAM policies can be imported using the policy name
 terraform import minio_iam_policy.example policy-name

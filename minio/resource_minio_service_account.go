@@ -21,8 +21,9 @@ func resourceMinioServiceAccount() *schema.Resource {
 		UpdateContext: minioUpdateServiceAccount,
 		DeleteContext: minioDeleteServiceAccount,
 		Importer: &schema.ResourceImporter{
-			StateContext: schema.ImportStatePassthroughContext,
+			StateContext: schema.ImportStatePassthroughWithIdentity("access_key"),
 		},
+		Identity: stringResourceIdentity("access_key", "Access key of the service account"),
 
 		Schema: map[string]*schema.Schema{
 			"target_user": {
@@ -156,6 +157,9 @@ func minioCreateServiceAccount(ctx context.Context, d *schema.ResourceData, meta
 	secretKey := serviceAccount.SecretKey
 
 	d.SetId(accessKey)
+	if diags := setStringResourceIdentity(d, "access_key", accessKey); diags != nil {
+		return diags
+	}
 	if diags := setResourceField(d, "access_key", accessKey, accessKey); diags != nil {
 		return diags
 	}
@@ -320,6 +324,10 @@ func minioReadServiceAccount(ctx context.Context, d *schema.ResourceData, meta i
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("(%v)", output))
+
+	if diags := setStringResourceIdentity(d, "access_key", d.Id()); diags != nil {
+		return diags
+	}
 
 	if _, ok := d.GetOk("access_key"); !ok {
 		if diags := setResourceField(d, "access_key", d.Id(), d.Id()); diags != nil {

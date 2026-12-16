@@ -533,7 +533,11 @@ func notifyReadCommonFields(cfgMap map[string]string, d *schema.ResourceData) di
 	// so a response without it means the target is on.
 	enabled := true
 	if v, ok := cfgMap["enable"]; ok {
-		enabled = v == "on"
+		parsed, err := parseMinioBool(v)
+		if err != nil {
+			return NewResourceError("parsing enable", d.Id(), err)
+		}
+		enabled = parsed
 	}
 	if diags := setResourceField(d, "enable", enabled, d.Id()); diags != nil {
 		return diags

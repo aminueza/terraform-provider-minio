@@ -110,7 +110,9 @@ History older than 3.39.0 lives in the
   server. MinIO then prints a `# MINIO_...=` line before the subsystem's own
   line, and the provider read nothing: a change made outside Terraform never
   showed in the plan, an import stored only the id, and
-  `minio_server_config_site` never cleared `restart_required`
+  `minio_server_config_site` never cleared `restart_required`. An import of
+  `minio_config` stored the `# MINIO_...=` line and the subsystem name in
+  `value`
   ([#1537](https://github.com/aminueza/terraform-provider-minio/issues/1537)).
 - Boolean keys of the compression, policy plugin, LDAP, OpenID, notify and
   audit webhook resources are now read the way MinIO parses them, so `true`,

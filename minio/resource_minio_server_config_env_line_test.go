@@ -181,6 +181,20 @@ var serverConfigEnvReadCases = []serverConfigEnvReadCase{
 			"max_timeout": "2h",
 		},
 	},
+	{
+		name:       "config",
+		envLine:    "# MINIO_API_REQUESTS_MAX=500",
+		subsysLine: "api requests_max=500 cors_allow_origin=*",
+		resource:   resourceMinioConfig,
+		read:       minioReadConfig,
+		seed: func(t *testing.T, d *schema.ResourceData) {
+			d.SetId("api")
+		},
+		want: map[string]interface{}{
+			"key":   "api",
+			"value": "requests_max=500 cors_allow_origin=*",
+		},
+	},
 }
 
 func TestServerConfigReadsFindTheSubsystemLineWithEnvSet(t *testing.T) {

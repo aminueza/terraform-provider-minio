@@ -407,14 +407,16 @@ func isNotifyTargetMissingError(err error) bool {
 // serverConfigSubsystemParams reads a single-target config subsystem with
 // get-config-kv and returns its key=value pairs. The server prints the
 // subsystem name first ("ilm transition_workers=100 ..."), followed by every
-// key of the subsystem, defaults included.
+// key of the subsystem, defaults included; a "# MINIO_...=" comment line may
+// come before it when an environment variable is set, so the subsystem line
+// is located the way the notify targets read theirs (issue #1537).
 func serverConfigSubsystemParams(ctx context.Context, admin *madmin.AdminClient, subsystem string) (map[string]string, error) {
 	data, err := admin.GetConfigKV(ctx, subsystem)
 	if err != nil {
 		return nil, err
 	}
-	value, _ := strings.CutPrefix(strings.TrimSpace(string(data)), subsystem+" ")
-	return parseConfigParams(value), nil
+	cfgMap, _ := notifyTargetConfigParams(string(data), subsystem)
+	return cfgMap, nil
 }
 
 // parseMinioBool accepts the spellings MinIO's config.ParseBool accepts, since

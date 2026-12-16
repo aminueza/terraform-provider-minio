@@ -80,15 +80,8 @@ func minioServerConfigRegionRead(ctx context.Context, d *schema.ResourceData, me
 
 	configStr := strings.TrimSpace(string(configData))
 	tflog.Debug(ctx, fmt.Sprintf("Raw config data for region: %s", configStr))
-	var valueStr string
-	if strings.HasPrefix(configStr, "region ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
 
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), "region")
 	d.SetId("region")
 
 	for _, f := range []string{"name", "comment"} {

@@ -84,16 +84,7 @@ func minioServerConfigSiteRead(ctx context.Context, d *schema.ResourceData, meta
 		return NewResourceError("reading site configuration", serverConfigSiteKey, err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, serverConfigSiteKey+" ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), serverConfigSiteKey)
 	d.SetId(serverConfigSiteKey)
 
 	if d.Get("restart_required").(bool) {

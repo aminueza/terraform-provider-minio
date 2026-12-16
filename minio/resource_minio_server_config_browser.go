@@ -117,16 +117,7 @@ func minioServerConfigBrowserRead(ctx context.Context, d *schema.ResourceData, m
 		return NewResourceError("reading browser configuration", serverConfigBrowserKey, err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, serverConfigBrowserKey+" ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), serverConfigBrowserKey)
 	d.SetId(serverConfigBrowserKey)
 
 	if v, ok := cfgMap["csp_policy"]; ok {

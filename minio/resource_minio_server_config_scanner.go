@@ -161,16 +161,7 @@ func minioServerConfigScannerRead(ctx context.Context, d *schema.ResourceData, m
 		return NewResourceError("reading scanner configuration", "scanner", err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, "scanner ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), "scanner")
 	d.SetId("scanner")
 
 	for _, f := range scannerConfigFields {

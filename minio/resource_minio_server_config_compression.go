@@ -96,16 +96,7 @@ func minioServerConfigCompressionRead(ctx context.Context, d *schema.ResourceDat
 		return NewResourceError("reading compression configuration", serverConfigCompressionKey, err)
 	}
 
-	configStr := strings.TrimSpace(string(configData))
-	var valueStr string
-	if strings.HasPrefix(configStr, serverConfigCompressionKey+" ") {
-		parts := strings.SplitN(configStr, " ", 2)
-		if len(parts) == 2 {
-			valueStr = strings.TrimSpace(parts[1])
-		}
-	}
-
-	cfgMap := parseConfigParams(valueStr)
+	cfgMap, _ := notifyTargetConfigParams(string(configData), serverConfigCompressionKey)
 	d.SetId(serverConfigCompressionKey)
 
 	if len(cfgMap) > 0 {

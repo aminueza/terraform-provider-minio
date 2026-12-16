@@ -235,3 +235,25 @@ func TestObjectVersionImportHint(t *testing.T) {
 		t.Errorf("hinted error does not name the fix: %v", hinted)
 	}
 }
+
+func TestParseMinioBool(t *testing.T) {
+	accepted := map[string]bool{
+		"1": true, "t": true, "T": true, "true": true, "TRUE": true, "True": true,
+		"on": true, "ON": true, "On": true, "enabled": true, "ENABLED": true, "Enabled": true, "eNaBlEd": true,
+		"0": false, "f": false, "F": false, "false": false, "FALSE": false, "False": false,
+		"off": false, "OFF": false, "Off": false, "disabled": false, "DISABLED": false, "Disabled": false, "dIsAbLeD": false,
+	}
+	for raw, want := range accepted {
+		got, err := parseMinioBool(raw)
+		if err != nil {
+			t.Errorf("%q: unexpected error: %v", raw, err)
+		} else if got != want {
+			t.Errorf("%q: got %v, want %v", raw, got, want)
+		}
+	}
+	for _, raw := range []string{"", "yes", "no", "tRuE", " on", "enable"} {
+		if _, err := parseMinioBool(raw); err == nil {
+			t.Errorf("%q: expected an error", raw)
+		}
+	}
+}

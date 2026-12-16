@@ -181,7 +181,11 @@ func minioReadAuditWebhook(ctx context.Context, d *schema.ResourceData, meta int
 	if len(cfgMap) > 0 {
 		enabled := true
 		if v, ok := cfgMap["enable"]; ok {
-			enabled = v != "off"
+			parsed, parseErr := parseMinioBool(v)
+			if parseErr != nil {
+				return NewResourceError("parsing enable", name, parseErr)
+			}
+			enabled = parsed
 		}
 		if setErr := d.Set("enable", enabled); setErr != nil {
 			return NewResourceError("setting enable", name, setErr)

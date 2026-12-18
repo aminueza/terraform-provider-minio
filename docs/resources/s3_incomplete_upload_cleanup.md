@@ -9,6 +9,8 @@ description: |-
 
 Cleans up incomplete/stuck multipart uploads in a MinIO bucket. Uses ListIncompleteUploads and RemoveIncompleteUpload to find and abort multipart uploads that were never completed.
 
+-> **Terraform 1.14 or later:** the `minio_s3_abort_incomplete_uploads` action runs the same cleanup each time it is invoked, without state or `triggers`. This resource remains for older Terraform versions and for configurations that rely on `triggers`.
+
 ## Example Usage
 
 ```terraform

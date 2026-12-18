@@ -17,6 +17,8 @@ Destroying the resource cancels a decommission that is still in progress. A deco
 
 -> **WARNING:** This is a destructive and irreversible operation. Once decommission completes, the pool cannot be recovered. Ensure all data has been migrated before applying.
 
+-> **Terraform 1.14 or later:** the `minio_pool_decommission_start` action starts a decommission without state, refuses the cases MinIO would accept only to fail (such as the last pool that still takes writes), and can wait until it completes. Unlike this resource, it does not cancel a decommission in progress when the configuration is destroyed. This resource remains for older Terraform versions and for that cancel-on-destroy behaviour.
+
 ## Example Usage
 
 ```terraform

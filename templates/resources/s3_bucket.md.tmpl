@@ -60,7 +60,7 @@ In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp
 
 {{ tffile "examples/resources/minio_s3_bucket/import-by-identity.tf" }}
 
-In Terraform v1.14.0 and later, the [`minio_s3_bucket` list resource](../list-resources/s3_bucket.md) finds existing buckets, and `terraform query -generate-config-out=generated.tf` writes the configuration and the `import` blocks for them.
+In Terraform v1.14.0 and later, the `minio_s3_bucket` list resource finds existing buckets, and `terraform query -generate-config-out=generated.tf` writes the configuration and the `import` blocks for them.
 
 {{ .IdentitySchemaMarkdown | trimspace }}
 

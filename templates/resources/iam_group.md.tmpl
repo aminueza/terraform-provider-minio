@@ -25,7 +25,7 @@ In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp
 
 {{ tffile "examples/resources/minio_iam_group/import-by-identity.tf" }}
 
-In Terraform v1.14.0 and later, the [`minio_iam_group` list resource](../list-resources/iam_group.md) finds existing groups, and `terraform query -generate-config-out=generated.tf` writes the configuration and the `import` blocks for them.
+In Terraform v1.14.0 and later, the `minio_iam_group` list resource finds existing groups, and `terraform query -generate-config-out=generated.tf` writes the configuration and the `import` blocks for them.
 
 {{ .IdentitySchemaMarkdown | trimspace }}
 

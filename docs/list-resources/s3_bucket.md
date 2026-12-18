@@ -9,7 +9,7 @@ description: |-
 
 Lists the buckets the configured credentials can see, through the S3 ListBuckets call, so it also works against S3-compatible services.
 
-List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `bucket`, the [resource identity](../resources/s3_bucket.md#import) of `minio_s3_bucket`.
+List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `bucket`, the resource identity of `minio_s3_bucket` (see the Import section of the `minio_s3_bucket` resource).
 
 Only the buckets the provider's credentials can see are listed, and `prefix` filters them by name.
 

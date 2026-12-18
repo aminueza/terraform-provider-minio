@@ -9,7 +9,7 @@ description: |-
 
 Lists the service accounts of one IAM user. Requires MinIO's admin API.
 
-List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `access_key`, the [resource identity](../resources/iam_service_account.md#import) of `minio_iam_service_account`.
+List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `access_key`, the resource identity of `minio_iam_service_account` (see the Import section of the `minio_iam_service_account` resource).
 
 The secret key cannot be read back, so a generated configuration has no secret, and the imported service account keeps the secret it has on the server. MinIO answers for a `user` that does not exist with an empty list, so a misspelled name finds nothing instead of failing.
 

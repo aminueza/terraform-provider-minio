@@ -9,7 +9,7 @@ description: |-
 
 Lists the IAM groups of the MinIO server. Requires MinIO's admin API.
 
-List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `name`, the [resource identity](../resources/iam_group.md#import) of `minio_iam_group`.
+List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `name`, the resource identity of `minio_iam_group` (see the Import section of the `minio_iam_group` resource).
 
 These are the groups of MinIO's built-in identity provider, the ones `minio_iam_group` manages.
 

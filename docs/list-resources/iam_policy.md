@@ -9,7 +9,7 @@ description: |-
 
 Lists the IAM policies of the MinIO server, without MinIO's built-in policies unless `include_builtin` is set. Requires MinIO's admin API.
 
-List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `name`, the [resource identity](../resources/iam_policy.md#import) of `minio_iam_policy`.
+List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `name`, the resource identity of `minio_iam_policy` (see the Import section of the `minio_iam_policy` resource).
 
 MinIO creates five policies itself, `readwrite`, `readonly`, `writeonly`, `diagnostics` and `consoleAdmin`, and they are left out unless `include_builtin` is `true`: they belong to the server, not to a configuration.
 

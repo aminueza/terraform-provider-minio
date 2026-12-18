@@ -11,6 +11,8 @@ Performs a one-shot MinIO service control operation (restart, stop, freeze, or u
 
 ~> **Warning:** The `stop` action shuts down the MinIO cluster. Once stopped, the cluster will not restart on its own, and subsequent `terraform plan`/`apply` runs will fail to reach the admin endpoint until you start MinIO again out-of-band. Use with care.
 
+-> **Terraform 1.14 or later:** to restart the server, the `minio_service_restart` action does it without state or `triggers`, and waits until the server answers again. This resource remains the way to `stop`, `freeze` or `unfreeze` the server, and to restart it on older Terraform versions.
+
 ## Example Usage
 
 ```terraform

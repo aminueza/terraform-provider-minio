@@ -9,6 +9,8 @@ description: |-
 
 {{ .Description | trimspace }}
 
+-> **Terraform 1.14 or later:** the `minio_s3_abort_incomplete_uploads` action runs the same cleanup each time it is invoked, without state or `triggers`. This resource remains for older Terraform versions and for configurations that rely on `triggers`.
+
 ## Example Usage
 
 {{ tffile "examples/resources/minio_s3_incomplete_upload_cleanup/resource.tf" }}

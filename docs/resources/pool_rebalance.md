@@ -9,6 +9,8 @@ description: |-
 
 Starts a MinIO storage pool rebalance operation. Destroying the resource stops the rebalance. Only one rebalance can be in progress per cluster.
 
+-> **Terraform 1.14 or later:** the `minio_pool_rebalance_start` action starts a rebalance without state and can wait until it completes, reporting the progress of each pool. Unlike this resource, it does not stop the rebalance when the configuration is destroyed. This resource remains for older Terraform versions and for that stop-on-destroy behaviour.
+
 ## Example Usage
 
 ```terraform

@@ -6,7 +6,11 @@ import (
 	"sync"
 	"time"
 
+	fwdiag "github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/list"
+	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -568,6 +572,40 @@ type poolDecommissionStartActionModel struct {
 	Pool              types.String `tfsdk:"pool"`
 	WaitForCompletion types.Bool   `tfsdk:"wait_for_completion"`
 	Timeout           types.String `tfsdk:"timeout"`
+}
+
+// sdkListResource is a list resource for a managed resource implemented with
+// the SDK. The framework serves it, so it borrows the resource's schemas and,
+// for include_resource, its import and read. See issue #1523.
+type sdkListResource struct {
+	config            *S3MinioConfig
+	typeName          string
+	identityAttribute string
+	description       string
+	configAttributes  map[string]listschema.Attribute
+	enumerate         sdkListEnumerator
+}
+
+// sdkListEnumerator returns the names of the objects a list block finds,
+// which are the values of the resource's identity attribute.
+type sdkListEnumerator func(ctx context.Context, client *S3MinioClient, req list.ListRequest, diags *fwdiag.Diagnostics) []string
+
+type sdkListSchemas struct {
+	resources  map[string]*tfprotov6.Schema
+	identities map[string]*tfprotov6.ResourceIdentitySchema
+	err        error
+}
+
+type s3BucketListConfigModel struct {
+	Prefix types.String `tfsdk:"prefix"`
+}
+
+type iamPolicyListConfigModel struct {
+	IncludeBuiltin types.Bool `tfsdk:"include_builtin"`
+}
+
+type iamServiceAccountListConfigModel struct {
+	User types.String `tfsdk:"user"`
 }
 
 type stsCredentialsEphemeralResource struct {

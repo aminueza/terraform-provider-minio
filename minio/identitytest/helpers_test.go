@@ -1,7 +1,8 @@
-// Package identitytest holds the acceptance tests for resource identity.
+// Package identitytest holds the acceptance tests for resource identity and
+// for the list resources built on it.
 //
 // They live outside package minio because they need terraform-plugin-testing
-// (import blocks by identity, identity state checks), and its helper/resource
+// (import blocks by identity, identity state checks, query steps), and its helper/resource
 // package cannot be linked into the same test binary as the SDK's
 // helper/resource that the rest of the suite uses: both register a -sweep
 // flag at init and the second registration panics.

@@ -100,6 +100,18 @@ History older than 3.39.0 lives in the
   without starting anything on backends without MinIO's admin API
   ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
 
+- List resources (Terraform 1.14 or later) for `minio_s3_bucket`,
+  `minio_iam_user`, `minio_iam_group`, `minio_iam_policy` and
+  `minio_iam_service_account`. A `list` block in a `.tfquery.hcl` file finds
+  the existing objects by their resource identity, and with
+  `include_resource = true` `terraform query -generate-config-out` writes the
+  configuration and `import` blocks for them. Buckets can be filtered by
+  `prefix`; policies leave out MinIO's built-in ones unless `include_builtin`
+  is set; service accounts are listed for one `user`. The bucket listing uses
+  S3 `ListBuckets` and works on S3-compatible services; the others need
+  MinIO's admin API and fail with an error on backends without it
+  ([#1523](https://github.com/aminueza/terraform-provider-minio/issues/1523)).
+
 ### Fixed
 
 - Destroying `minio_pool_decommission` after its decommission completed no

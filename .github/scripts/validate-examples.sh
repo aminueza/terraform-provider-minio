@@ -56,14 +56,27 @@ export TF_IN_AUTOMATION=1
 failed=0
 count=0
 while IFS= read -r -d '' dir; do
-  ls "$dir"/*.tf >/dev/null 2>&1 || continue
+  query=""
+  workdir="$dir"
+  if ls "$dir"/*.tfquery.hcl >/dev/null 2>&1 && ! ls "$dir"/*.tf >/dev/null 2>&1; then
+    # A list resource example is only a .tfquery.hcl file, and terraform init
+    # installs providers from .tf files alone, so it is validated in a copy
+    # that adds the provider requirement.
+    query="-query"
+    workdir="$WORKDIR/query/$dir"
+    mkdir -p "$workdir"
+    cp "$dir"/*.tfquery.hcl "$workdir"/
+    printf 'terraform {\n  required_providers {\n    minio = {\n      source = "aminueza/minio"\n    }\n  }\n}\n' > "$workdir/providers.tf"
+  elif ! ls "$dir"/*.tf >/dev/null 2>&1; then
+    continue
+  fi
   count=$((count + 1))
   # A lock file left by an earlier run carries no upstream checksums for the
   # mirrored provider, which makes every later init re-query the registry.
   # Start each directory from a clean slate so only vault hits the network.
   rm -f "$dir/.terraform.lock.hcl"
   echo "::group::$dir"
-  if ! (cd "$dir" && terraform init -backend=false -input=false -no-color && terraform validate -no-color); then
+  if ! (cd "$workdir" && terraform init -backend=false -input=false -no-color && terraform validate $query -no-color); then
     echo "::error::$dir failed terraform init or validate"
     failed=$((failed + 1))
   fi

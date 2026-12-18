@@ -1,0 +1,36 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "IAM"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `name`, the [resource identity](../resources/iam_user.md#import) of `minio_iam_user`.
+
+These are the users of MinIO's built-in identity provider, the ones `minio_iam_user` manages.
+
+With `include_resource = true`, each result also carries the object as an import of it would read it, and `terraform query -generate-config-out=generated.tf` writes a `minio_iam_user` resource and an `import` block for each of them. Without it, the results carry only the identity.
+
+## Compatibility
+
+The listing goes through MinIO's admin API, which is not part of S3. The list resource checks first that the endpoint answers that API, and fails with an error that says so when it does not. `s3_compat_mode` does not change this: an empty list would claim there is nothing to import.
+
+| Backend | Supported |
+| --- | --- |
+| MinIO | Yes. |
+| Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, Ceph RADOS Gateway, Garage | No. These services have no MinIO admin API. |
+
+## Example Usage
+
+{{ tffile "examples/list-resources/minio_iam_user/list-resource.tfquery.hcl" }}
+
+```shell
+terraform query
+terraform query -generate-config-out=generated.tf
+```
+
+{{ .SchemaMarkdown | trimspace }}

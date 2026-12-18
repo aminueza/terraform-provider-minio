@@ -13,11 +13,11 @@ import (
 )
 
 // requireMinioAdminAPI checks that the endpoint answers MinIO's admin API
-// before an action changes anything. The admin API is not part of S3: an
-// S3-compatible service reads /minio/admin/... as an object in a bucket
-// called "minio" and answers with its S3 layer (404, 403, 405 or 501
-// depending on the service), so a status code cannot tell "unsupported" from
-// a real failure. ServerInfo can: only a server that speaks the admin API
+// before an action changes anything or a list resource lists anything. The
+// admin API is not part of S3: an S3-compatible service reads /minio/admin/...
+// as an object in a bucket called "minio" and answers with its S3 layer (404,
+// 403, 405 or 501 depending on the service), so a status code cannot tell
+// "unsupported" from a real failure. ServerInfo can: only a server that speaks the admin API
 // answers it. As with s3_compat_mode, an unsupported backend is an error,
 // never a silent skip.
 func requireMinioAdminAPI(ctx context.Context, admin *madmin.AdminClient, endpoint, actionName, what, nothingDone string, diags *diag.Diagnostics) bool {
@@ -25,7 +25,7 @@ func requireMinioAdminAPI(ctx context.Context, admin *madmin.AdminClient, endpoi
 		diags.AddError(
 			"MinIO admin API not available",
 			fmt.Sprintf("%s %s through MinIO's admin API, and %s did not answer it: %v. "+
-				"The action works only against MinIO and servers that implement MinIO's admin API, such as RustFS. "+
+				"It works only against MinIO and servers that implement MinIO's admin API, such as RustFS. "+
 				"S3-compatible services such as Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, "+
 				"Ceph RADOS Gateway and Garage do not. %s", actionName, what, endpoint, err, nothingDone),
 		)
@@ -37,14 +37,21 @@ func requireMinioAdminAPI(ctx context.Context, admin *madmin.AdminClient, endpoi
 // actionProviderConfig reads the provider configuration the framework provider
 // hands to every action.
 func actionProviderConfig(req action.ConfigureRequest, diags *diag.Diagnostics) *S3MinioConfig {
-	if req.ProviderData == nil {
+	return providerDataConfig(req.ProviderData, diags)
+}
+
+// providerDataConfig reads the provider configuration the framework provider
+// hands to its actions and list resources. Terraform configures them before
+// the provider in some calls, such as validation, so nil is not an error.
+func providerDataConfig(providerData any, diags *diag.Diagnostics) *S3MinioConfig {
+	if providerData == nil {
 		return nil
 	}
-	config, ok := req.ProviderData.(*S3MinioConfig)
+	config, ok := providerData.(*S3MinioConfig)
 	if !ok {
 		diags.AddError(
 			"Unexpected provider data",
-			fmt.Sprintf("Expected *S3MinioConfig, got %T. This is a bug in the provider.", req.ProviderData),
+			fmt.Sprintf("Expected *S3MinioConfig, got %T. This is a bug in the provider.", providerData),
 		)
 		return nil
 	}
@@ -53,7 +60,7 @@ func actionProviderConfig(req action.ConfigureRequest, diags *diag.Diagnostics) 
 
 func actionClient(ctx context.Context, config *S3MinioConfig, diags *diag.Diagnostics) *S3MinioClient {
 	if config == nil {
-		diags.AddError("Provider not configured", "The minio provider was not configured before the action ran. This is a bug in the provider.")
+		diags.AddError("Provider not configured", "The minio provider was not configured before the action or list resource ran. This is a bug in the provider.")
 		return nil
 	}
 	client, err := config.NewClient(ctx)

@@ -180,6 +180,7 @@ func (p *frameworkProvider) Configure(ctx context.Context, req provider.Configur
 	}
 
 	resp.EphemeralResourceData = config
+	resp.ListResourceData = config
 	resp.ActionData = config
 	resp.ResourceData = config
 	resp.DataSourceData = config

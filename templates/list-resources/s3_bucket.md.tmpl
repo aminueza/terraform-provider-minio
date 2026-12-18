@@ -1,0 +1,27 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "S3 Buckets"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+List resources need Terraform 1.14 or later. A `list` block goes in a `.tfquery.hcl` file next to the configuration, and `terraform query` prints what it finds. Each result is identified by `bucket`, the [resource identity](../resources/s3_bucket.md#import) of `minio_s3_bucket`.
+
+Only the buckets the provider's credentials can see are listed, and `prefix` filters them by name.
+
+With `include_resource = true`, each result also carries the object as an import of it would read it, and `terraform query -generate-config-out=generated.tf` writes a `minio_s3_bucket` resource and an `import` block for each of them. Without it, the results carry only the identity.
+
+## Example Usage
+
+{{ tffile "examples/list-resources/minio_s3_bucket/list-resource.tfquery.hcl" }}
+
+```shell
+terraform query
+terraform query -generate-config-out=generated.tf
+```
+
+{{ .SchemaMarkdown | trimspace }}

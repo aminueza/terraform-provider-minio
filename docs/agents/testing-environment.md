@@ -180,6 +180,8 @@ for the right reason.
 
 **Server-restarting checks:** `testAccCheckServerStoredTarget` and `testAccCheckServerRemovedTarget` (in `notify_server_check_test.go`) restart the shared primary server, so they must only run in a `resource.Test`, never a `resource.ParallelTest`; the LDAP checks in `resource_minio_iam_idp_ldap_test.go` restart it the same way, through `testAccRestartPrimaryServer`.
 
+**Server-wide IAM import:** `minio_iam_import` replays a whole-server `minio_iam_export` snapshot. It sets every exported policy, recreates every exported user and service account, replaces every exported user and group policy mapping, and re-adds the exported members of every exported group, creating the group if it is gone (members added later stay). A test that applies it can bring back what parallel tests deleted, detached or removed after the export, and drop the policies they attached since, so run it in a `resource.Test`. In `resource.ParallelTest` it made other IAM tests fail at random with "Root object was present, but now absent", "still exists" or "policy cannot be removed, as it is in use".
+
 **Policy plugin (`minio_server_config_policy_plugin`):** while a policy plugin test runs, the plugin `url` points at a stub served by the test process. If the test process is killed after a restart has activated the plugin, the stub is gone and the primary MinIO denies every request until the `minio` container is recreated, which drops the persisted plugin config.
 
 **Credentials and import:** MinIO returns `REDACTED` for sensitive fields (secret keys, passwords, tokens). Always add credential fields to `ImportStateVerifyIgnore` in tests.

@@ -18,7 +18,10 @@ func TestAccResourceMinioIAMImport_roundTrip(t *testing.T) {
 	const importName = "minio_iam_import.restore"
 	policyName := acctest.RandomWithPrefix("tfacc-iam-import")
 
-	resource.ParallelTest(t, resource.TestCase{
+	// Sequential on purpose: the import replays a snapshot of the whole
+	// server's IAM, so it would roll back users, policy mappings and group
+	// members that parallel tests change between the export and the import.
+	resource.Test(t, resource.TestCase{
 		PreCheck:          func() { testAccPreCheck(t) },
 		ProviderFactories: testAccProviders,
 		Steps: []resource.TestStep{
@@ -66,7 +69,8 @@ func TestAccResourceMinioIAMImport_update(t *testing.T) {
 	policyA := acctest.RandomWithPrefix("tfacc-iam-upd-a")
 	policyB := acctest.RandomWithPrefix("tfacc-iam-upd-b")
 
-	resource.ParallelTest(t, resource.TestCase{
+	// Sequential on purpose: see TestAccResourceMinioIAMImport_roundTrip.
+	resource.Test(t, resource.TestCase{
 		PreCheck:          func() { testAccPreCheck(t) },
 		ProviderFactories: testAccProviders,
 		Steps: []resource.TestStep{

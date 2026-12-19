@@ -10,6 +10,8 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+## [3.49.0] - 2026-12-18
+
 ### Added
 
 - `minio_iam_idp_tls` resource for the `identity_tls` configuration of the
@@ -1315,7 +1317,8 @@ History older than 3.39.0 lives in the
   the `MADMIN_API_VERSION=v3` environment variable on the machine running
   Terraform to skip the fallback entirely.
 
-[Unreleased]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.2...HEAD
+[Unreleased]: https://github.com/aminueza/terraform-provider-minio/compare/v3.49.0...HEAD
+[3.49.0]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.2...v3.49.0
 [3.48.2]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.1...v3.48.2
 [3.48.1]: https://github.com/aminueza/terraform-provider-minio/compare/v3.48.0...v3.48.1
 [3.48.0]: https://github.com/aminueza/terraform-provider-minio/compare/v3.47.0...v3.48.0

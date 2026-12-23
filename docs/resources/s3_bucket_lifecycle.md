@@ -187,7 +187,7 @@ Required:
 Optional:
 
 - `date` (String) Absolute date (YYYY-MM-DD) after which transition occurs. Mutually exclusive with `days`.
-- `days` (Number) Number of days after object creation before transition.
+- `days` (Number) Number of days after object creation before transition. Set to `0` to transition objects immediately.
 
 ## Import
 

@@ -290,12 +290,14 @@ func dataSourceMinioIAMPolicyDocumentMakeConditions(in []interface{}, version st
 	for _, itemI := range in {
 		item := itemI.(map[string]interface{})
 		condKeyMap := make(ConditionKeyMap)
-		condMap := make(ConditionMap)
 		values, err := dataSourceMinioIAMPolicyDocumentReplaceVarsInList(
 			minioDecodePolicyStringList(
 				item["values"].(*schema.Set).List(),
 			), version,
 		)
+		if err != nil {
+			return nil, fmt.Errorf("error reading values: %s", err)
+		}
 		switch v := values.(type) {
 		case string:
 			condKeyMap.Add(item["variable"].(string), set.CreateStringSet(v))
@@ -304,11 +306,7 @@ func dataSourceMinioIAMPolicyDocumentMakeConditions(in []interface{}, version st
 				condKeyMap.Add(item["variable"].(string), set.CreateStringSet(itemV))
 			}
 		}
-		condMap.Add(item["test"].(string), condKeyMap)
-		if err != nil {
-			return nil, fmt.Errorf("error reading values: %s", err)
-		}
-		out = condMap
+		out.Add(item["test"].(string), condKeyMap)
 	}
 	return out, nil
 }

@@ -208,7 +208,7 @@ func lifecycleTransitionSchema() map[string]*schema.Schema {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			ValidateFunc: validation.IntAtLeast(0),
-			Description:  "Number of days after object creation before transition.",
+			Description:  "Number of days after object creation before transition. Set to `0` to transition objects immediately.",
 		},
 		"date": {
 			Type:             schema.TypeString,
@@ -297,7 +297,7 @@ func customizeDiffS3BucketLifecycle(_ context.Context, d *schema.ResourceDiff, _
 			return err
 		}
 	}
-	return nil
+	return validateLifecycleTransitionTiming(d.GetRawConfig())
 }
 
 func validateLifecycleRule(id string, rule map[string]interface{}) error {
@@ -378,8 +378,41 @@ func validateLifecycleTransitions(id string, transitions []interface{}) error {
 		if days > 0 && date != "" {
 			return fmt.Errorf("rule %q: transition[%d] fields days and date are mutually exclusive", id, i)
 		}
-		if days == 0 && date == "" {
-			return fmt.Errorf("rule %q: transition[%d] requires either days or date", id, i)
+	}
+	return nil
+}
+
+// validateLifecycleTransitionTiming reads the raw config because the decoded
+// rule holds 0 both for `days = 0` (transition immediately) and for unset days.
+func validateLifecycleTransitionTiming(rawConfig cty.Value) error {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return nil
+	}
+	rules := rawConfig.GetAttr("rule")
+	if rules.IsNull() || !rules.IsKnown() {
+		return nil
+	}
+	for _, rule := range rules.AsValueSlice() {
+		if rule.IsNull() || !rule.IsKnown() {
+			continue
+		}
+		transitions := rule.GetAttr("transition")
+		if transitions.IsNull() || !transitions.IsKnown() {
+			continue
+		}
+		for i, transition := range transitions.AsValueSlice() {
+			if transition.IsNull() || !transition.IsKnown() {
+				continue
+			}
+			days, date := transition.GetAttr("days"), transition.GetAttr("date")
+			dateUnset := date.IsNull() || (date.IsKnown() && date.AsString() == "")
+			if days.IsNull() && dateUnset {
+				id, ok := rawConfigStringAttr(rule, "id")
+				if !ok {
+					id = "<unknown>"
+				}
+				return fmt.Errorf("rule %q: transition[%d] requires either days or date", id, i)
+			}
 		}
 	}
 	return nil

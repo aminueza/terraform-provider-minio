@@ -10,6 +10,13 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Fixed
+
+- `minio_s3_bucket_lifecycle` accepts `days = 0` in a `transition` block, which
+  makes MinIO transition objects immediately, and `days` or `date` values that
+  are only known after apply. The plan failed with "requires either days or
+  date" in both cases before.
+
 ## [3.49.0] - 2026-12-18
 
 ### Added

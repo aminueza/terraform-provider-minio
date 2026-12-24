@@ -10,10 +10,13 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
-### Fixed
+### Security
 
-- `minio_iam_policy_document` keeps every `condition` block of a statement. Only one of them
-  was kept, picked in set order, because each block replaced the previous one.
+- `minio_iam_policy_document` keeps every `condition` block of a statement.
+  Each block replaced the previous one, so the `json` output kept only one of
+  them, and a policy built from it allowed or denied more than the
+  configuration said. Upgrade **and re-apply**: the next plan updates each
+  policy built from a statement with more than one `condition` block.
 
 ## [3.49.0] - 2026-12-18
 

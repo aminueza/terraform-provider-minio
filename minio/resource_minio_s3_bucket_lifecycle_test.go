@@ -406,6 +406,18 @@ func TestAccMinioS3BucketLifecycle_transition(t *testing.T) {
 					testAccMinioBucketTransitionConfigBucket("my_bucket_in_b", "secondminio", bucketB) +
 					testAccMinioILMPolicyTransitionServiceAccount(username) +
 					testAccMinioRemoteTierConfig(tierName, secondary) +
+					testAccS3BucketLifecycleTransitionDaysZero(),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckS3BucketLifecycleExists(resourceName),
+					resource.TestCheckResourceAttr(resourceName, "rule.0.transition.0.days", "0"),
+				),
+			},
+			{
+				Config: testAccBucketReplicationConfigLocals(primary, secondary) +
+					testAccMinioBucketTransitionConfigBucket("my_bucket_in_a", "minio", bucketA) +
+					testAccMinioBucketTransitionConfigBucket("my_bucket_in_b", "secondminio", bucketB) +
+					testAccMinioILMPolicyTransitionServiceAccount(username) +
+					testAccMinioRemoteTierConfig(tierName, secondary) +
 					testAccS3BucketLifecycleTransitionDate(),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheckS3BucketLifecycleExists(resourceName),
@@ -1012,6 +1024,21 @@ resource "minio_s3_bucket_lifecycle" "test" {
     id = "transition-days"
     transition {
       days          = 30
+      storage_class = minio_ilm_tier.remote_tier.name
+    }
+  }
+}
+`
+}
+
+func testAccS3BucketLifecycleTransitionDaysZero() string {
+	return `
+resource "minio_s3_bucket_lifecycle" "test" {
+  bucket = minio_s3_bucket.my_bucket_in_a.bucket
+  rule {
+    id = "transition-now"
+    transition {
+      days          = 0
       storage_class = minio_ilm_tier.remote_tier.name
     }
   }

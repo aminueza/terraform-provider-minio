@@ -15,7 +15,7 @@ Actions need Terraform 1.14 or later. Terraform runs an action when you call it 
 
 The action leaves nothing in state and needs no `triggers` to run again. Destroying the configuration does not remove imported metadata from the bucket.
 
-Every zip entry must be named `<bucket>/<file>` and match `bucket`. The action rejects a mismatch before making an admin call. Save the export before invoking the action; exporting and importing the same bucket in one invocation would not restore an earlier state. The optional `timeout` defaults to `5m` and covers the admin API preflight and the import.
+Every zip entry must be named `<bucket>/<file>` and match `bucket`. The action rejects a mismatch before making an admin call. Save the export before invoking the action and pass its base64 content through a sensitive variable; exporting and importing the same bucket in one invocation would not restore an earlier state. The optional `timeout` defaults to `5m` and covers the admin API preflight and the import.
 
 ## Compatibility
 
@@ -30,12 +30,18 @@ Bucket metadata import goes through MinIO's admin API, which is not part of S3. 
 ## Example Usage
 
 ```terraform
-# Save an export as my-bucket-metadata.zip before invoking this action.
+# Pass the base64 contents of a previously saved export through a variable.
+variable "metadata" {
+  type        = string
+  sensitive   = true
+  description = "Base64-encoded contents of a previously saved bucket metadata export."
+}
+
 # terraform apply -invoke=action.minio_bucket_metadata_import.restore
 action "minio_bucket_metadata_import" "restore" {
   config {
     bucket   = "my-bucket"
-    metadata = filebase64("my-bucket-metadata.zip")
+    metadata = var.metadata
     timeout  = "5m"
   }
 }

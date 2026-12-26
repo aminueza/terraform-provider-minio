@@ -112,7 +112,7 @@ func (a *serviceControlAction) Invoke(ctx context.Context, req action.InvokeRequ
 		}
 	}
 	if len(nodeErrors) > 0 {
-		resp.Diagnostics.AddError(failureSummary, strings.Join(nodeErrors, "; "))
+		resp.Diagnostics.AddError(failureSummary, "one or more MinIO nodes failed; the other nodes were changed. Do not retry without checking node state: "+strings.Join(nodeErrors, "; "))
 		return
 	}
 	resp.SendProgress(action.InvokeProgressEvent{Message: successMessage})

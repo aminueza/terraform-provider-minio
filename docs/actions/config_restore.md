@@ -11,7 +11,7 @@ Restores MinIO configuration from a previous point in history. A server restart 
 
 Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_config_restore.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
 
-Use the `minio_config_history` data source to find a restore ID. The action leaves nothing in state and does not use `triggers`. A history entry contains only the settings changed by that config operation, applied on top of the current configuration; it is not a full-server snapshot. MinIO deletes the entry after a successful restore, so invoking the same `restore_id` again fails. Choose a new history entry for another restore. A server restart may be required after restoration for the configuration to take effect. The optional `timeout` defaults to `5m` and covers the admin API preflight and the restore.
+Use the `minio_config_history` data source to find a restore ID and pass it through a variable, so an empty history does not cause an index error. The action leaves nothing in state and does not use `triggers`. A history entry contains only the settings changed by that config operation, applied on top of the current configuration; it is not a full-server snapshot. To undo a change, pick the entry from before that change; restoring the newest entry can be a no-op. MinIO deletes the entry after a successful restore, so invoking the same `restore_id` again fails. Choose a new history entry for another restore. A server restart may be required after restoration for the configuration to take effect. The optional `timeout` defaults to `5m` and covers the admin API preflight and the restore.
 
 ## Compatibility
 
@@ -26,16 +26,15 @@ Config restoration goes through MinIO's admin API and requires a server that sup
 ## Example Usage
 
 ```terraform
-data "minio_config_history" "recent" {
-  # The server applies this limit before sorting by time.
-  limit = 1000000
+variable "restore_id" {
+  type        = string
+  description = "Pick the entry from before the change you want to undo."
 }
 
-# Select the newest entry after listing the full history.
 # terraform apply -invoke=action.minio_config_restore.restore
 action "minio_config_restore" "restore" {
   config {
-    restore_id = data.minio_config_history.recent.entries[length(data.minio_config_history.recent.entries) - 1].restore_id
+    restore_id = var.restore_id
     timeout    = "5m"
   }
 }

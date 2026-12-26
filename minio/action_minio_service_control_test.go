@@ -27,6 +27,29 @@ func withNullActionValues(objectType tftypes.Object, values map[string]tftypes.V
 	return values
 }
 
+func validateActionConfig(t *testing.T, a action.Action, values map[string]tftypes.Value) string {
+	t.Helper()
+	v, ok := a.(action.ActionWithValidateConfig)
+	if !ok {
+		t.Fatalf("%T does not validate its config", a)
+	}
+	var schemaResp action.SchemaResponse
+	a.Schema(context.Background(), action.SchemaRequest{}, &schemaResp)
+	objectType := schemaResp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	values = withNullActionValues(objectType, values)
+	config := tfsdk.Config{
+		Schema: schemaResp.Schema,
+		Raw:    tftypes.NewValue(objectType, values),
+	}
+	var resp action.ValidateConfigResponse
+	v.ValidateConfig(context.Background(), action.ValidateConfigRequest{Config: config}, &resp)
+	var b strings.Builder
+	for _, d := range resp.Diagnostics {
+		b.WriteString(d.Summary() + ": " + d.Detail() + "\n")
+	}
+	return b.String()
+}
+
 func invokeActionForUnitTest(t *testing.T, a action.Action, handler http.Handler, values map[string]tftypes.Value) (action.InvokeResponse, []string) {
 	t.Helper()
 	srv := httptest.NewServer(handler)
@@ -168,8 +191,8 @@ func TestServiceControlActionsReportNodeErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &serviceControlStub{nodeErr: "boom"}
 			resp, events := invokeActionForUnitTest(t, tc.newAction(), http.HandlerFunc(stub.handler), nil)
-			if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), "node1") || !strings.Contains(diagsText(resp), "boom") {
-				t.Fatalf("diagnostics = %q, want the node error", diagsText(resp))
+			if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), "node1") || !strings.Contains(diagsText(resp), "boom") || !strings.Contains(diagsText(resp), "other nodes were changed") {
+				t.Fatalf("diagnostics = %q, want the node error and changed-node warning", diagsText(resp))
 			}
 			if stub.calls[tc.operation] != 1 || len(events) != 1 {
 				t.Errorf("calls = %v, progress = %q; want one request and only initial progress", stub.calls, events)

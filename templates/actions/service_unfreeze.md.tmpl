@@ -11,7 +11,7 @@ description: |-
 
 Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_service_unfreeze.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
 
-The action leaves nothing in state and needs no `triggers` to run again. Invoke it after `minio_service_freeze` to resume S3 API calls.
+The action leaves nothing in state and needs no `triggers` to run again. Invoke it after `minio_service_freeze` to resume S3 API calls. Each unfreeze releases one freeze reference; after repeated freezes, invoke it once for each freeze. The optional `timeout` defaults to `5m` and covers the admin API preflight and the operation. The action checks the per-node results returned by MinIO and reports a failed node.
 
 ## Compatibility
 

@@ -15,7 +15,7 @@ Actions need Terraform 1.14 or later. Terraform runs an action when you call it 
 
 The action leaves nothing in state and needs no `triggers` to run again. Destroying the configuration does not remove imported metadata from the bucket.
 
-MinIO records the bucket name inside the metadata zip and uses it during import. Import an export into its original bucket, or prepare the zip for the target bucket; the `bucket` argument alone does not rename zip entries.
+Every zip entry must be named `<bucket>/<file>` and match `bucket`. The action rejects a mismatch before making an admin call. Save the export before invoking the action; exporting and importing the same bucket in one invocation would not restore an earlier state. The optional `timeout` defaults to `5m` and covers the admin API preflight and the import.
 
 ## Compatibility
 
@@ -30,16 +30,13 @@ Bucket metadata import goes through MinIO's admin API, which is not part of S3. 
 ## Example Usage
 
 ```terraform
-data "minio_bucket_metadata_export" "example" {
-  bucket = "my-bucket"
-}
-
-# Import the export back into the bucket named in the zip.
+# Save an export as my-bucket-metadata.zip before invoking this action.
 # terraform apply -invoke=action.minio_bucket_metadata_import.restore
 action "minio_bucket_metadata_import" "restore" {
   config {
     bucket   = "my-bucket"
-    metadata = data.minio_bucket_metadata_export.example.metadata
+    metadata = filebase64("my-bucket-metadata.zip")
+    timeout  = "5m"
   }
 }
 ```
@@ -51,3 +48,7 @@ action "minio_bucket_metadata_import" "restore" {
 
 - `bucket` (String) Name of the bucket to import metadata into.
 - `metadata` (String) Base64-encoded zip stream of bucket metadata, from minio_bucket_metadata_export. The export can contain sensitive configuration; protect Terraform logs, plans, and state.
+
+### Optional
+
+- `timeout` (String) How long to wait for the import, as a Go duration such as `5m`. Defaults to `5m`.

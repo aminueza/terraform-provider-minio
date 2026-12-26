@@ -7,12 +7,25 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
+
+func withNullActionValues(objectType tftypes.Object, values map[string]tftypes.Value) map[string]tftypes.Value {
+	if values == nil {
+		values = map[string]tftypes.Value{}
+	}
+	for name, valueType := range objectType.AttributeTypes {
+		if _, ok := values[name]; !ok {
+			values[name] = tftypes.NewValue(valueType, nil)
+		}
+	}
+	return values
+}
 
 func invokeActionForUnitTest(t *testing.T, a action.Action, handler http.Handler, values map[string]tftypes.Value) (action.InvokeResponse, []string) {
 	t.Helper()
@@ -41,12 +54,11 @@ func invokeActionForUnitTest(t *testing.T, a action.Action, handler http.Handler
 	if schemaResp.Diagnostics.HasError() {
 		t.Fatalf("schema: %v", schemaResp.Diagnostics)
 	}
-	if values == nil {
-		values = map[string]tftypes.Value{}
-	}
+	objectType := schemaResp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	values = withNullActionValues(objectType, values)
 	config := tfsdk.Config{
 		Schema: schemaResp.Schema,
-		Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(context.Background()), values),
+		Raw:    tftypes.NewValue(objectType, values),
 	}
 
 	var events []string
@@ -56,10 +68,11 @@ func invokeActionForUnitTest(t *testing.T, a action.Action, handler http.Handler
 }
 
 type serviceControlStub struct {
-	mu     sync.Mutex
-	calls  map[string]int
-	deny   map[string]bool
-	s3Only bool
+	mu      sync.Mutex
+	calls   map[string]int
+	deny    map[string]bool
+	nodeErr string
+	s3Only  bool
 }
 
 func (s *serviceControlStub) handler(w http.ResponseWriter, r *http.Request) {
@@ -90,6 +103,10 @@ func (s *serviceControlStub) handler(w http.ResponseWriter, r *http.Request) {
 		if s.deny[operation] {
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = io.WriteString(w, `{"Code":"AccessDenied","Message":"Access Denied."}`)
+			return
+		}
+		if s.nodeErr != "" {
+			_, _ = io.WriteString(w, `{"results":[{"host":"node1","err":"`+s.nodeErr+`"}]}`)
 			return
 		}
 		_, _ = io.WriteString(w, `{}`)
@@ -138,6 +155,29 @@ func TestServiceControlActionsInvoke(t *testing.T) {
 	}
 }
 
+func TestServiceControlActionsReportNodeErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		newAction func() action.Action
+		operation string
+	}{
+		{name: "stop", newAction: NewServiceStopAction, operation: "stop"},
+		{name: "freeze", newAction: NewServiceFreezeAction, operation: "freeze"},
+		{name: "unfreeze", newAction: NewServiceUnfreezeAction, operation: "unfreeze"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &serviceControlStub{nodeErr: "boom"}
+			resp, events := invokeActionForUnitTest(t, tc.newAction(), http.HandlerFunc(stub.handler), nil)
+			if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), "node1") || !strings.Contains(diagsText(resp), "boom") {
+				t.Fatalf("diagnostics = %q, want the node error", diagsText(resp))
+			}
+			if stub.calls[tc.operation] != 1 || len(events) != 1 {
+				t.Errorf("calls = %v, progress = %q; want one request and only initial progress", stub.calls, events)
+			}
+		})
+	}
+}
+
 func TestServiceControlActionsReportDeniedRequests(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -156,6 +196,47 @@ func TestServiceControlActionsReportDeniedRequests(t *testing.T) {
 			}
 			if stub.calls[tc.operation] != 1 || len(events) != 1 {
 				t.Errorf("calls = %v, progress = %q; want one request and only the initial progress", stub.calls, events)
+			}
+		})
+	}
+}
+
+func TestNewActionsRejectBadTimeoutBeforeAdminCall(t *testing.T) {
+	cases := []struct {
+		name      string
+		newAction func() action.Action
+		values    map[string]tftypes.Value
+	}{
+		{name: "stop", newAction: NewServiceStopAction, values: map[string]tftypes.Value{}},
+		{name: "freeze", newAction: NewServiceFreezeAction, values: map[string]tftypes.Value{}},
+		{name: "unfreeze", newAction: NewServiceUnfreezeAction, values: map[string]tftypes.Value{}},
+		{name: "config restore", newAction: NewConfigRestoreAction, values: map[string]tftypes.Value{
+			"restore_id": tftypes.NewValue(tftypes.String, "restore-123"),
+		}},
+		{name: "bucket metadata import", newAction: NewBucketMetadataImportAction, values: map[string]tftypes.Value{
+			"bucket":   tftypes.NewValue(tftypes.String, "test-bucket"),
+			"metadata": tftypes.NewValue(tftypes.String, "eA=="),
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			values := tc.values
+			values["timeout"] = tftypes.NewValue(tftypes.String, "5 min")
+			text := validateActionConfig(t, tc.newAction(), values)
+			if !strings.Contains(text, "Invalid timeout") {
+				t.Fatalf("validate diagnostics = %q, want Invalid timeout", text)
+			}
+
+			var requests atomic.Int32
+			handler := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+				requests.Add(1)
+			})
+			resp, _ := invokeActionForUnitTest(t, tc.newAction(), handler, values)
+			if !resp.Diagnostics.HasError() || !strings.Contains(diagsText(resp), "Invalid timeout") {
+				t.Fatalf("invoke diagnostics = %q, want Invalid timeout", diagsText(resp))
+			}
+			if requests.Load() != 0 {
+				t.Errorf("admin requests = %d, want 0", requests.Load())
 			}
 		})
 	}

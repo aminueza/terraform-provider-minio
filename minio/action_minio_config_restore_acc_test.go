@@ -11,6 +11,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
+const testAccConfigHistoryCount = 1000000
+
 func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance test requires TF_ACC")
@@ -23,6 +25,15 @@ func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 	first := target + " endpoint=http://127.0.0.1:1/hook enable=off"
 	second := target + " endpoint=http://127.0.0.1:2/hook enable=on"
 
+	beforeHistory, err := admin.ListConfigHistoryKV(ctx, testAccConfigHistoryCount)
+	if err != nil {
+		t.Fatalf("listing config history before the first set: %v", err)
+	}
+	beforeIDs := make(map[string]struct{}, len(beforeHistory))
+	for _, entry := range beforeHistory {
+		beforeIDs[entry.RestoreID] = struct{}{}
+	}
+
 	if _, err := admin.SetConfigKV(ctx, first); err != nil {
 		t.Fatalf("creating the first config history entry: %v", err)
 	}
@@ -34,14 +45,26 @@ func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 			t.Errorf("restarting after config cleanup: %v", err)
 		}
 	})
-	history, err := admin.ListConfigHistoryKV(ctx, 10)
+	history, err := admin.ListConfigHistoryKV(ctx, testAccConfigHistoryCount)
 	if err != nil {
-		t.Fatalf("listing config history: %v", err)
+		t.Fatalf("listing config history after the first set: %v", err)
 	}
-	if len(history) == 0 || history[len(history)-1].RestoreID == "" {
-		t.Fatalf("config history after the first set = %+v, want a restore ID", history)
+	restoreID := ""
+	for _, entry := range history {
+		if entry.RestoreID == "" {
+			continue
+		}
+		if _, found := beforeIDs[entry.RestoreID]; found {
+			continue
+		}
+		if restoreID != "" {
+			t.Fatalf("found multiple new config history entries (%q and %q), cannot choose one deliberately", restoreID, entry.RestoreID)
+		}
+		restoreID = entry.RestoreID
 	}
-	restoreID := history[len(history)-1].RestoreID
+	if restoreID == "" {
+		t.Fatalf("config history after the first set = %+v, want one new restore ID", history)
+	}
 	if _, err := admin.SetConfigKV(ctx, second); err != nil {
 		t.Fatalf("creating the second config history entry: %v", err)
 	}
@@ -55,6 +78,7 @@ func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 action "minio_config_restore" "restore" {
   config {
     restore_id = %q
+    timeout    = "5m"
   }
 }
 

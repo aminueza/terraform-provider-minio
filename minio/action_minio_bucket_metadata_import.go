@@ -1,6 +1,7 @@
 package minio
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/base64"
@@ -36,6 +37,10 @@ func (a *bucketMetadataImportAction) Schema(_ context.Context, _ action.SchemaRe
 				Required:    true,
 				Description: "Base64-encoded zip stream of bucket metadata, from minio_bucket_metadata_export. The export can contain sensitive configuration; protect Terraform logs, plans, and state.",
 			},
+			"timeout": schema.StringAttribute{
+				Optional:    true,
+				Description: "How long to wait for the import, as a Go duration such as `5m`. Defaults to `5m`.",
+			},
 		},
 	}
 }
@@ -50,12 +55,18 @@ func (a *bucketMetadataImportAction) ValidateConfig(ctx context.Context, req act
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if !model.Bucket.IsNull() && !model.Bucket.IsUnknown() && strings.TrimSpace(model.Bucket.ValueString()) == "" {
-		resp.Diagnostics.AddAttributeError(path.Root("bucket"), "Invalid bucket", "bucket must not be blank")
+	if !model.Bucket.IsNull() && !model.Bucket.IsUnknown() {
+		bucket := model.Bucket.ValueString()
+		if strings.TrimSpace(bucket) == "" {
+			resp.Diagnostics.AddAttributeError(path.Root("bucket"), "Invalid bucket", "bucket must not be blank")
+		} else if len(bucket) < 3 || len(bucket) > 63 {
+			resp.Diagnostics.AddAttributeError(path.Root("bucket"), "Invalid bucket", "bucket must be between 3 and 63 characters")
+		}
 	}
 	if !model.Metadata.IsNull() && !model.Metadata.IsUnknown() && model.Metadata.ValueString() == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("metadata"), "Invalid metadata", "metadata must not be empty")
 	}
+	validateActionTimeout(model.Timeout, &resp.Diagnostics)
 }
 
 func (a *bucketMetadataImportAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
@@ -73,15 +84,29 @@ func (a *bucketMetadataImportAction) Invoke(ctx context.Context, req action.Invo
 		resp.Diagnostics.AddError("Invalid bucket", "bucket must be a known, non-blank string")
 		return
 	}
+	bucket := model.Bucket.ValueString()
+	if len(bucket) < 3 || len(bucket) > 63 {
+		resp.Diagnostics.AddError("Invalid bucket", "bucket must be between 3 and 63 characters")
+		return
+	}
 	if model.Metadata.IsNull() || model.Metadata.IsUnknown() || model.Metadata.ValueString() == "" {
 		resp.Diagnostics.AddError("Invalid metadata", "metadata must be a known, non-empty string")
 		return
 	}
-	bucket := model.Bucket.ValueString()
+	timeout, ok := actionTimeout(model.Timeout, defaultActionTimeout, &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
 	decoded, err := base64.StdEncoding.DecodeString(model.Metadata.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Decoding bucket metadata", err.Error())
+		return
+	}
+	if err := validateBucketMetadataZip(decoded, bucket); err != nil {
+		resp.Diagnostics.AddError("Invalid bucket metadata", err.Error())
 		return
 	}
 
@@ -107,6 +132,26 @@ func (a *bucketMetadataImportAction) Invoke(ctx context.Context, req action.Invo
 	}
 	tflog.Debug(ctx, "Imported bucket metadata", map[string]interface{}{"bucket": bucket})
 	resp.SendProgress(action.InvokeProgressEvent{Message: "Imported bucket metadata into " + bucket})
+}
+
+func validateBucketMetadataZip(decoded []byte, bucket string) error {
+	reader, err := zip.NewReader(bytes.NewReader(decoded), int64(len(decoded)))
+	if err != nil {
+		return fmt.Errorf("invalid metadata zip: %w", err)
+	}
+	if len(reader.File) == 0 {
+		return fmt.Errorf("metadata zip is empty")
+	}
+	for _, file := range reader.File {
+		parts := strings.Split(file.Name, "/")
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+			return fmt.Errorf("metadata zip entry %q must be named <bucket>/<file>; expected bucket %q", file.Name, bucket)
+		}
+		if parts[0] != bucket {
+			return fmt.Errorf("metadata zip entry %q belongs to bucket %q, but the action bucket is %q; refusing to import metadata into a different bucket", file.Name, parts[0], bucket)
+		}
+	}
+	return nil
 }
 
 func appendBucketMetadataImportResult(resp *action.InvokeResponse, bucket string, result madmin.BucketMetaImportErrs) bool {

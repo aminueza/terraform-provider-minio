@@ -25,6 +25,10 @@ func (a *configRestoreAction) Schema(_ context.Context, _ action.SchemaRequest, 
 				Required:    true,
 				Description: "The config history restore ID to restore. Use the minio_config_history data source to list available restore points.",
 			},
+			"timeout": schema.StringAttribute{
+				Optional:    true,
+				Description: "How long to wait for the restore, as a Go duration such as `5m`. Defaults to `5m`.",
+			},
 		},
 	}
 }
@@ -42,6 +46,7 @@ func (a *configRestoreAction) ValidateConfig(ctx context.Context, req action.Val
 	if !model.RestoreID.IsNull() && !model.RestoreID.IsUnknown() && strings.TrimSpace(model.RestoreID.ValueString()) == "" {
 		resp.Diagnostics.AddAttributeError(path.Root("restore_id"), "Invalid restore ID", "restore_id must not be blank")
 	}
+	validateActionTimeout(model.Timeout, &resp.Diagnostics)
 }
 
 func (a *configRestoreAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
@@ -55,6 +60,12 @@ func (a *configRestoreAction) Invoke(ctx context.Context, req action.InvokeReque
 		return
 	}
 	restoreID := model.RestoreID.ValueString()
+	timeout, ok := actionTimeout(model.Timeout, defaultActionTimeout, &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
 	client := actionClient(ctx, a.config, &resp.Diagnostics)
 	if client == nil {

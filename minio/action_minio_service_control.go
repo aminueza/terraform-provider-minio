@@ -3,9 +3,11 @@ package minio
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/action/schema"
+	"github.com/minio/madmin-go/v4"
 )
 
 func NewServiceStopAction() action.Action {
@@ -27,7 +29,12 @@ func (a *serviceControlAction) Metadata(_ context.Context, req action.MetadataRe
 func (a *serviceControlAction) Schema(_ context.Context, _ action.SchemaRequest, resp *action.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: serviceControlActionDescription(a.operation),
-		Attributes:  map[string]schema.Attribute{},
+		Attributes: map[string]schema.Attribute{
+			"timeout": schema.StringAttribute{
+				Optional:    true,
+				Description: "How long to wait for the operation, as a Go duration such as `5m`. Defaults to `5m`.",
+			},
+		},
 	}
 }
 
@@ -35,7 +42,16 @@ func (a *serviceControlAction) Configure(_ context.Context, req action.Configure
 	a.config = actionProviderConfig(req, &resp.Diagnostics)
 }
 
-func (a *serviceControlAction) Invoke(ctx context.Context, _ action.InvokeRequest, resp *action.InvokeResponse) {
+func (a *serviceControlAction) ValidateConfig(ctx context.Context, req action.ValidateConfigRequest, resp *action.ValidateConfigResponse) {
+	var model serviceControlActionModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	validateActionTimeout(model.Timeout, &resp.Diagnostics)
+}
+
+func (a *serviceControlAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
 	var what, nothingDone, progress, failureSummary, successMessage string
 	switch a.operation {
 	case "stop":
@@ -61,6 +77,18 @@ func (a *serviceControlAction) Invoke(ctx context.Context, _ action.InvokeReques
 		return
 	}
 
+	var model serviceControlActionModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	timeout, ok := actionTimeout(model.Timeout, defaultActionTimeout, &resp.Diagnostics)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
 	client := actionClient(ctx, a.config, &resp.Diagnostics)
 	if client == nil {
 		return
@@ -72,17 +100,19 @@ func (a *serviceControlAction) Invoke(ctx context.Context, _ action.InvokeReques
 	}
 
 	resp.SendProgress(action.InvokeProgressEvent{Message: progress})
-	var err error
-	switch a.operation {
-	case "stop":
-		err = admin.ServiceStop(ctx)
-	case "freeze":
-		err = admin.ServiceFreeze(ctx)
-	case "unfreeze":
-		err = admin.ServiceUnfreeze(ctx)
-	}
+	result, err := admin.ServiceAction(ctx, madmin.ServiceActionOpts{Action: madmin.ServiceAction(a.operation)})
 	if err != nil {
 		resp.Diagnostics.AddError(failureSummary, err.Error())
+		return
+	}
+	var nodeErrors []string
+	for _, node := range result.Results {
+		if node.Err != "" {
+			nodeErrors = append(nodeErrors, fmt.Sprintf("node %s: %s", node.Host, node.Err))
+		}
+	}
+	if len(nodeErrors) > 0 {
+		resp.Diagnostics.AddError(failureSummary, strings.Join(nodeErrors, "; "))
 		return
 	}
 	resp.SendProgress(action.InvokeProgressEvent{Message: successMessage})

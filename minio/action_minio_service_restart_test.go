@@ -212,9 +212,11 @@ func validateActionConfig(t *testing.T, a action.Action, values map[string]tftyp
 	}
 	var schemaResp action.SchemaResponse
 	a.Schema(context.Background(), action.SchemaRequest{}, &schemaResp)
+	objectType := schemaResp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	values = withNullActionValues(objectType, values)
 	config := tfsdk.Config{
 		Schema: schemaResp.Schema,
-		Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(context.Background()), values),
+		Raw:    tftypes.NewValue(objectType, values),
 	}
 	var resp action.ValidateConfigResponse
 	v.ValidateConfig(context.Background(), action.ValidateConfigRequest{Config: config}, &resp)

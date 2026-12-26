@@ -80,6 +80,7 @@ action "minio_bucket_metadata_import" "import" {
   config {
     bucket   = %q
     metadata = %q
+    timeout  = "5m"
   }
 }
 

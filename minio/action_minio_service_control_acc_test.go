@@ -130,7 +130,9 @@ func testAccListBuckets(ctx context.Context, client *S3MinioClient) error {
 func testAccServiceControlActionConfig(operation, name string) string {
 	return fmt.Sprintf(`
 action "minio_service_%s" "control" {
-  config {}
+  config {
+    timeout = "5m"
+  }
 }
 
 resource "terraform_data" "control" {

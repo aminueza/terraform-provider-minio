@@ -345,7 +345,8 @@
       "^TestAccDataSourceMinioS3BucketRetention_"
     ],
     "minio_bucket_metadata_import": [
-      "^TestAccMinioBucketMetadataImport_basic$"
+      "^TestAccMinioBucketMetadataImport_basic$",
+      "^TestAccMinioBucketMetadataImportAction_"
     ],
     "minio_bucket_metadata_import_validation": [
       "^TestAccMinioBucketMetadataImport_invalidBase64$"

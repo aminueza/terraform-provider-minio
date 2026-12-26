@@ -1,12 +1,9 @@
-data "minio_bucket_metadata_export" "example" {
-  bucket = "my-bucket"
-}
-
-# Import the export back into the bucket named in the zip.
+# Save an export as my-bucket-metadata.zip before invoking this action.
 # terraform apply -invoke=action.minio_bucket_metadata_import.restore
 action "minio_bucket_metadata_import" "restore" {
   config {
     bucket   = "my-bucket"
-    metadata = data.minio_bucket_metadata_export.example.metadata
+    metadata = filebase64("my-bucket-metadata.zip")
+    timeout  = "5m"
   }
 }

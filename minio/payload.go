@@ -538,6 +538,34 @@ type serviceRestartActionModel struct {
 	Timeout      types.String `tfsdk:"timeout"`
 }
 
+type serviceControlAction struct {
+	config    *S3MinioConfig
+	operation string
+}
+
+type serviceControlActionModel struct {
+	Timeout types.String `tfsdk:"timeout"`
+}
+
+type configRestoreAction struct {
+	config *S3MinioConfig
+}
+
+type configRestoreActionModel struct {
+	RestoreID types.String `tfsdk:"restore_id"`
+	Timeout   types.String `tfsdk:"timeout"`
+}
+
+type bucketMetadataImportAction struct {
+	config *S3MinioConfig
+}
+
+type bucketMetadataImportActionModel struct {
+	Bucket   types.String `tfsdk:"bucket"`
+	Metadata types.String `tfsdk:"metadata"`
+	Timeout  types.String `tfsdk:"timeout"`
+}
+
 type abortIncompleteUploadsAction struct {
 	config *S3MinioConfig
 }

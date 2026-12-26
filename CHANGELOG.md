@@ -10,6 +10,16 @@ History older than 3.39.0 lives in the
 
 ## [Unreleased]
 
+### Added
+
+- `minio_service_stop`, `minio_service_freeze`, `minio_service_unfreeze`,
+  `minio_config_restore`, and `minio_bucket_metadata_import` actions
+  (Terraform 1.14 or later). They run through the existing mux without state,
+  check MinIO's admin API before making changes, and accept an optional
+  `timeout`. The metadata import action rejects zip entries for a different
+  bucket, and service actions report per-node failures
+  ([#1545](https://github.com/aminueza/terraform-provider-minio/issues/1545)).
+
 ## [3.49.1] - 2026-12-24
 
 ### Fixed

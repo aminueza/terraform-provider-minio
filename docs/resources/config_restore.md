@@ -9,6 +9,8 @@ description: |-
 
 Restores MinIO configuration from a previous point in history. Use with minio_config_history data source to identify restore points.
 
+-> **Terraform 1.14 or later:** the `minio_config_restore` action restores a config history entry without state or `triggers`. This resource remains for older Terraform versions and for configurations that rely on state or import. A server restart may be required after either operation.
+
 ## Example Usage
 
 ```terraform

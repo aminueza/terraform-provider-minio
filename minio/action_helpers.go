@@ -12,6 +12,8 @@ import (
 	"github.com/minio/madmin-go/v4"
 )
 
+const defaultActionTimeout = 5 * time.Minute
+
 // requireMinioAdminAPI checks that the endpoint answers MinIO's admin API
 // before an action changes anything or a list resource lists anything. The
 // admin API is not part of S3: an S3-compatible service reads /minio/admin/...

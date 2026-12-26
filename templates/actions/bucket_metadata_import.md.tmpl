@@ -1,0 +1,34 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "S3 Buckets"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+~> **Note:** The metadata zip can contain sensitive configuration such as notification credentials. Action schema attributes cannot be marked sensitive; protect Terraform logs, plans, and state.
+
+Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_bucket_metadata_import.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
+
+The action leaves nothing in state and needs no `triggers` to run again. Destroying the configuration does not remove imported metadata from the bucket.
+
+MinIO records the bucket name inside the metadata zip and uses it during import. Import an export into its original bucket, or prepare the zip for the target bucket; the `bucket` argument alone does not rename zip entries.
+
+## Compatibility
+
+Bucket metadata import goes through MinIO's admin API, which is not part of S3. Before it imports anything, the action checks that the endpoint answers that API, and fails with an error that says so when it does not. `s3_compat_mode` does not change this: an unsupported backend is an error, never a silent skip.
+
+| Backend | Supported |
+| --- | --- |
+| MinIO | Yes |
+| RustFS | Not tested. |
+| Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, Ceph RADOS Gateway, Garage | No. These services have no MinIO admin API, and no metadata is imported. |
+
+## Example Usage
+
+{{ tffile "examples/actions/minio_bucket_metadata_import/action.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}

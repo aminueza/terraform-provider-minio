@@ -1,0 +1,30 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Server"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_config_restore.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
+
+Use the `minio_config_history` data source to find a restore ID. The action leaves nothing in state and needs no `triggers` to run again. A server restart may be required after restoration for the configuration to take effect.
+
+## Compatibility
+
+Config restoration goes through MinIO's admin API and requires a server that supports config history. Before it restores anything, the action checks that the endpoint answers that API, and fails with an error that says so when it does not. `s3_compat_mode` does not change this: an unsupported backend is an error, never a silent skip.
+
+| Backend | Supported |
+| --- | --- |
+| MinIO | Yes, when config history is supported |
+| RustFS | Not tested. |
+| Cloudflare R2, Backblaze B2, DigitalOcean Spaces, Hetzner Object Storage, Ceph RADOS Gateway, Garage | No. These services have no MinIO admin API, and no configuration is restored. |
+
+## Example Usage
+
+{{ tffile "examples/actions/minio_config_restore/action.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}

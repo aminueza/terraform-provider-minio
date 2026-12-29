@@ -1,7 +1,8 @@
-data "minio_config_history" "recent" {
-  limit = 10
+variable "restore_id" {
+  type        = string
+  description = "The restore_id of an entry listed by the minio_config_history data source."
 }
 
 resource "minio_config_restore" "rollback" {
-  restore_id = data.minio_config_history.recent.entries[0].restore_id
+  restore_id = var.restore_id
 }

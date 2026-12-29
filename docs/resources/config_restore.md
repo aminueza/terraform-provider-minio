@@ -14,12 +14,13 @@ Restores MinIO configuration from a previous point in history. Use with minio_co
 ## Example Usage
 
 ```terraform
-data "minio_config_history" "recent" {
-  limit = 10
+variable "restore_id" {
+  type        = string
+  description = "The restore_id of an entry listed by the minio_config_history data source."
 }
 
 resource "minio_config_restore" "rollback" {
-  restore_id = data.minio_config_history.recent.entries[0].restore_id
+  restore_id = var.restore_id
 }
 ```
 
@@ -32,7 +33,7 @@ resource "minio_config_restore" "rollback" {
 
 ### Read-Only
 
-- `data` (String) The configuration data that was restored.
+- `data` (String) The configuration data of the restored history entry, read when the restore runs. MinIO deletes the entry after the restore, so an import leaves this empty.
 - `id` (String) The ID of this resource.
 
 ## Import
@@ -48,5 +49,6 @@ terraform import minio_config_restore.example restore-id
 - This resource uses `RestoreConfigHistoryKV` from the madmin-go SDK
 - Use the `minio_config_history` data source to list available restore points
 - Restoring a config is a one-time action; the resource just records which restore ID was used
+- MinIO deletes the history entry after a successful restore. Set `restore_id` to a fixed value, such as a variable: an expression like `data.minio_config_history.all.entries[0].restore_id` names another entry after the restore, so the next apply replaces the resource and restores that entry too
 - Deleting the resource from Terraform state does not affect the actual MinIO config
 - A server restart may be required after config restoration for changes to take effect

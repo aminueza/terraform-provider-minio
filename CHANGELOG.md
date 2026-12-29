@@ -20,6 +20,25 @@ History older than 3.39.0 lives in the
   bucket, and service actions report per-node failures
   ([#1545](https://github.com/aminueza/terraform-provider-minio/issues/1545)).
 
+### Fixed
+
+- `minio_config_history` lists the history on community MinIO. Its default
+  `limit` of `-1` never reached MinIO, whose route accepts only digits, so the
+  data source returned no entries and a warning that config history may be an
+  Enterprise-only feature. The default is now `1000000`, `-1` still means
+  every entry, and `0` still returns up to 10. A `limit` below `-1` now fails
+  at plan time (it never returned entries). The warning now appears only when
+  MinIO answers that it does not serve the API. A read now gets
+  `request_timeout_seconds` plus 10 seconds instead of 10 seconds, and a read
+  that runs out of time gets an error that says so. A history that takes
+  MinIO longer than `request_timeout_seconds` to read still fails
+  ([#1553](https://github.com/aminueza/terraform-provider-minio/issues/1553)).
+- `minio_config_restore` stores the `data` of the restored entry. MinIO
+  deletes the entry when it restores it, so `data` was always empty. The
+  example now passes `restore_id` as a variable: with
+  `entries[0].restore_id`, every apply would restore another entry
+  ([#1553](https://github.com/aminueza/terraform-provider-minio/issues/1553)).
+
 ## [3.49.1] - 2026-12-24
 
 ### Fixed

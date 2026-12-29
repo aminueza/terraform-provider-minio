@@ -11,8 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
-const testAccConfigHistoryCount = 1000000
-
 func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance test requires TF_ACC")
@@ -25,7 +23,7 @@ func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 	first := target + " endpoint=http://127.0.0.1:1/hook enable=off"
 	second := target + " endpoint=http://127.0.0.1:2/hook enable=on"
 
-	beforeHistory, err := admin.ListConfigHistoryKV(ctx, testAccConfigHistoryCount)
+	beforeHistory, err := admin.ListConfigHistoryKV(ctx, configHistoryLimit)
 	if err != nil {
 		t.Fatalf("listing config history before the first set: %v", err)
 	}
@@ -45,7 +43,7 @@ func TestAccMinioConfigRestoreAction_restoresHistory(t *testing.T) {
 			t.Errorf("restarting after config cleanup: %v", err)
 		}
 	})
-	history, err := admin.ListConfigHistoryKV(ctx, testAccConfigHistoryCount)
+	history, err := admin.ListConfigHistoryKV(ctx, configHistoryLimit)
 	if err != nil {
 		t.Fatalf("listing config history after the first set: %v", err)
 	}

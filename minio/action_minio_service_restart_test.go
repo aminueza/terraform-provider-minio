@@ -202,29 +202,6 @@ func TestServiceRestartActionRejectsABadTimeoutAtInvoke(t *testing.T) {
 	}
 }
 
-// validateActionConfig runs an action's ValidateConfig on the given attribute
-// values and returns the diagnostics as text.
-func validateActionConfig(t *testing.T, a action.Action, values map[string]tftypes.Value) string {
-	t.Helper()
-	v, ok := a.(action.ActionWithValidateConfig)
-	if !ok {
-		t.Fatalf("%T does not validate its config", a)
-	}
-	var schemaResp action.SchemaResponse
-	a.Schema(context.Background(), action.SchemaRequest{}, &schemaResp)
-	config := tfsdk.Config{
-		Schema: schemaResp.Schema,
-		Raw:    tftypes.NewValue(schemaResp.Schema.Type().TerraformType(context.Background()), values),
-	}
-	var resp action.ValidateConfigResponse
-	v.ValidateConfig(context.Background(), action.ValidateConfigRequest{Config: config}, &resp)
-	var b strings.Builder
-	for _, d := range resp.Diagnostics {
-		b.WriteString(d.Summary() + ": " + d.Detail() + "\n")
-	}
-	return b.String()
-}
-
 func TestServiceRestartActionRefusesABackendWithoutTheAdminAPI(t *testing.T) {
 	stub := &serviceRestartStub{s3Only: true}
 	resp, events := invokeServiceRestart(t, stub, tftypes.NewValue(tftypes.Bool, nil), tftypes.NewValue(tftypes.String, nil))

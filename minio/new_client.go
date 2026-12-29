@@ -235,7 +235,7 @@ func (config *S3MinioConfig) customTransport(ctx context.Context) (*http.Transpo
 		}
 	}
 
-	tlsConfig.InsecureSkipVerify = config.S3SSLSkipVerify
+	tlsConfig.InsecureSkipVerify = config.S3SSLSkipVerify //#nosec G402 -- opt-in through minio_insecure (default false), for servers with self-signed certificates
 
 	tr.TLSClientConfig = tlsConfig
 

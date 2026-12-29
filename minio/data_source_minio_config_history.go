@@ -41,10 +41,14 @@ func dataSourceMinioConfigHistory() *schema.Resource {
 					"it stops at the limit only inside the page of 1000 entries where it reaches it, and returns every entry of the later pages.",
 				ValidateFunc: validation.IntAtLeast(-1),
 			},
+			// Sensitive on the whole list: entries is computed-only, which the
+			// SDK serves as one list(object) attribute, so a flag on the nested
+			// data would be ignored, and data holds the secrets of each change.
 			"entries": {
 				Type:        schema.TypeList,
 				Computed:    true,
-				Description: "List of configuration history entries.",
+				Sensitive:   true,
+				Description: "List of configuration history entries. Sensitive as a whole, because each entry's `data` holds the secrets of that config change.",
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"restore_id": {

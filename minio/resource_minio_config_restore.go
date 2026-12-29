@@ -27,8 +27,9 @@ func resourceMinioConfigRestore() *schema.Resource {
 				Description: "The config history restore ID to restore.",
 			},
 			"data": {
-				Type:     schema.TypeString,
-				Computed: true,
+				Type:      schema.TypeString,
+				Computed:  true,
+				Sensitive: true,
 				Description: "The configuration data of the restored history entry, read when the restore runs. " +
 					"MinIO deletes the entry after the restore, so an import leaves this empty.",
 			},

@@ -147,7 +147,7 @@ func TestServiceControlActionsInvoke(t *testing.T) {
 		success     string
 		nothingDone string
 	}{
-		{name: "stop", newAction: NewServiceStopAction, operation: "stop", progress: "Stopping the MinIO server", success: "MinIO cluster stopped", nothingDone: "Nothing was stopped."},
+		{name: "stop", newAction: NewServiceStopAction, operation: "stop", progress: "Stopping the MinIO server", success: "Stop requested; MinIO is shutting down", nothingDone: "Nothing was stopped."},
 		{name: "freeze", newAction: NewServiceFreezeAction, operation: "freeze", progress: "Freezing the MinIO server", success: "MinIO cluster frozen; all S3 API calls are suspended", nothingDone: "Nothing was frozen."},
 		{name: "unfreeze", newAction: NewServiceUnfreezeAction, operation: "unfreeze", progress: "Unfreezing the MinIO server", success: "MinIO cluster unfrozen; S3 API calls are resumed", nothingDone: "Nothing was unfrozen."},
 	}

@@ -55,16 +55,32 @@ func (a *bucketMetadataImportAction) ValidateConfig(ctx context.Context, req act
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	bucketValid := false
 	if !model.Bucket.IsNull() && !model.Bucket.IsUnknown() {
 		bucket := model.Bucket.ValueString()
 		if strings.TrimSpace(bucket) == "" {
 			resp.Diagnostics.AddAttributeError(path.Root("bucket"), "Invalid bucket", "bucket must not be blank")
 		} else if len(bucket) < 3 || len(bucket) > 63 {
 			resp.Diagnostics.AddAttributeError(path.Root("bucket"), "Invalid bucket", "bucket must be between 3 and 63 characters")
+		} else {
+			bucketValid = true
 		}
 	}
-	if !model.Metadata.IsNull() && !model.Metadata.IsUnknown() && model.Metadata.ValueString() == "" {
-		resp.Diagnostics.AddAttributeError(path.Root("metadata"), "Invalid metadata", "metadata must not be empty")
+	if !model.Metadata.IsNull() && !model.Metadata.IsUnknown() {
+		if model.Metadata.ValueString() == "" {
+			resp.Diagnostics.AddAttributeError(path.Root("metadata"), "Invalid metadata", "metadata must not be empty")
+		} else if bucketValid {
+			// Checked here as well as in Invoke: from an action_trigger, a
+			// mismatched export would otherwise fail only after the resource
+			// that triggers the action has already changed. The check reads
+			// the content only and calls no API.
+			decoded, err := base64.StdEncoding.DecodeString(model.Metadata.ValueString())
+			if err != nil {
+				resp.Diagnostics.AddAttributeError(path.Root("metadata"), "Decoding bucket metadata", err.Error())
+			} else if err := validateBucketMetadataZip(decoded, model.Bucket.ValueString()); err != nil {
+				resp.Diagnostics.AddAttributeError(path.Root("metadata"), "Invalid bucket metadata", err.Error())
+			}
+		}
 	}
 	validateActionTimeout(model.Timeout, &resp.Diagnostics)
 }

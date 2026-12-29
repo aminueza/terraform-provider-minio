@@ -2,16 +2,16 @@
 page_title: "minio_config_restore Action - terraform-provider-minio"
 subcategory: "Server"
 description: |-
-  Restores MinIO configuration from a previous point in history. A server restart may be required for the restored configuration to take effect.
+  Restores MinIO configuration from a previous point in history. MinIO saves the restored configuration without applying it to the running server, so it takes effect only after a server restart, for example with the minio_service_restart action.
 ---
 
 # minio_config_restore (Action)
 
-Restores MinIO configuration from a previous point in history. A server restart may be required for the restored configuration to take effect.
+Restores MinIO configuration from a previous point in history. MinIO saves the restored configuration without applying it to the running server, so it takes effect only after a server restart, for example with the minio_service_restart action.
 
 Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_config_restore.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
 
-Use the `minio_config_history` data source to find a restore ID and pass it through a variable, so an empty history does not cause an index error. Set a positive `limit` on the data source; the default `-1` is rejected by community MinIO and can produce an empty list and a false Enterprise-only warning. The action leaves nothing in state and does not use `triggers`. A history entry contains only the settings changed by that config operation, applied on top of the current configuration; it is not a full-server snapshot. To undo a change, pick the entry from before that change; restoring the newest entry can be a no-op. MinIO deletes the entry after a successful restore, so invoking the same `restore_id` again fails. Choose a new history entry for another restore. A server restart may be required after restoration for the configuration to take effect. The optional `timeout` defaults to `5m` and covers the admin API preflight and the restore.
+Use the `minio_config_history` data source to find a restore ID and pass it through a variable, so an empty history does not cause an index error. The action leaves nothing in state and does not use `triggers`. A history entry contains only the settings changed by that config operation, applied on top of the current configuration; it is not a full-server snapshot. To undo a change, pick the entry from before that change; restoring the newest entry can be a no-op. MinIO deletes the entry after a successful restore, so invoking the same `restore_id` again fails. Choose a new history entry for another restore. MinIO saves the restored configuration without applying it to the running server, so it takes effect only after a restart: invoke `minio_service_restart` after the restore, as in the example. The optional `timeout` defaults to `5m` and covers the admin API preflight and the restore.
 
 ## Compatibility
 
@@ -31,11 +31,20 @@ variable "restore_id" {
   description = "Pick the entry from before the change you want to undo."
 }
 
-# terraform apply -invoke=action.minio_config_restore.restore
+# MinIO saves the restored configuration without applying it, so restart the
+# server after the restore:
+#   terraform apply -invoke=action.minio_config_restore.restore
+#   terraform apply -invoke=action.minio_service_restart.apply
 action "minio_config_restore" "restore" {
   config {
     restore_id = var.restore_id
     timeout    = "5m"
+  }
+}
+
+action "minio_service_restart" "apply" {
+  config {
+    timeout = "5m"
   }
 }
 ```

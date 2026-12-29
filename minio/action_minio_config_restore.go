@@ -19,7 +19,7 @@ func (a *configRestoreAction) Metadata(_ context.Context, req action.MetadataReq
 
 func (a *configRestoreAction) Schema(_ context.Context, _ action.SchemaRequest, resp *action.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Restores MinIO configuration from a previous point in history. A server restart may be required for the restored configuration to take effect.",
+		Description: "Restores MinIO configuration from a previous point in history. MinIO saves the restored configuration without applying it to the running server, so it takes effect only after a server restart, for example with the minio_service_restart action.",
 		Attributes: map[string]schema.Attribute{
 			"restore_id": schema.StringAttribute{
 				Required:    true,

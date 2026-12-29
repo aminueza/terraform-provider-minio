@@ -206,3 +206,42 @@ func TestBucketMetadataImportActionValidatesBucketLength(t *testing.T) {
 		}
 	}
 }
+
+func TestBucketMetadataImportActionChecksTheZipAtValidate(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		metadata string
+		want     string
+	}{
+		{name: "other bucket", metadata: base64.StdEncoding.EncodeToString(testBucketMetadataZip(t, "staging/tagging.xml", "prod/policy.json")), want: `belongs to bucket "prod", but the action bucket is "staging"`},
+		{name: "not base64", metadata: "%%%", want: "Decoding bucket metadata"},
+		{name: "not a zip", metadata: base64.StdEncoding.EncodeToString([]byte("not a zip")), want: "invalid metadata zip"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			text := validateActionConfig(t, NewBucketMetadataImportAction(), map[string]tftypes.Value{
+				"bucket":   tftypes.NewValue(tftypes.String, "staging"),
+				"metadata": tftypes.NewValue(tftypes.String, tc.metadata),
+				"timeout":  tftypes.NewValue(tftypes.String, nil),
+			})
+			if !strings.Contains(text, tc.want) {
+				t.Fatalf("diagnostics = %q, want %q", text, tc.want)
+			}
+		})
+	}
+}
+
+func TestBucketMetadataImportActionAcceptsAMatchingZipAtValidate(t *testing.T) {
+	for _, metadata := range []tftypes.Value{
+		tftypes.NewValue(tftypes.String, base64.StdEncoding.EncodeToString(testBucketMetadataZip(t, "staging/tagging.xml", "staging/policy.json"))),
+		tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+	} {
+		text := validateActionConfig(t, NewBucketMetadataImportAction(), map[string]tftypes.Value{
+			"bucket":   tftypes.NewValue(tftypes.String, "staging"),
+			"metadata": metadata,
+			"timeout":  tftypes.NewValue(tftypes.String, nil),
+		})
+		if text != "" {
+			t.Errorf("metadata %s: diagnostics = %q, want none", metadata, text)
+		}
+	}
+}

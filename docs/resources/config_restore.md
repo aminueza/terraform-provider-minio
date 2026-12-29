@@ -9,7 +9,7 @@ description: |-
 
 Restores MinIO configuration from a previous point in history. Use with minio_config_history data source to identify restore points.
 
--> **Terraform 1.14 or later:** the `minio_config_restore` action restores a config history entry without state or `triggers`. This resource remains for older Terraform versions and for configurations that rely on state or import. A server restart may be required after either operation.
+-> **Terraform 1.14 or later:** the `minio_config_restore` action restores a config history entry without state or `triggers`. This resource remains for older Terraform versions and for configurations that rely on state or import. Either way, MinIO saves the restored configuration without applying it, so it takes effect only after a server restart.
 
 ## Example Usage
 
@@ -51,4 +51,4 @@ terraform import minio_config_restore.example restore-id
 - Restoring a config is a one-time action; the resource just records which restore ID was used
 - MinIO deletes the history entry after a successful restore. Set `restore_id` to a fixed value, such as a variable: an expression like `data.minio_config_history.all.entries[0].restore_id` names another entry after the restore, so the next apply replaces the resource and restores that entry too
 - Deleting the resource from Terraform state does not affect the actual MinIO config
-- A server restart may be required after config restoration for changes to take effect
+- MinIO saves the restored configuration without applying it to the running server: it takes effect only after a server restart

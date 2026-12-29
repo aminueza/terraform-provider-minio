@@ -11,6 +11,8 @@ description: |-
 
 ~> **Warning:** Freezing suspends all incoming S3 API calls. Use `minio_service_unfreeze` or `mc admin service unfreeze` to resume them.
 
+MinIO does not reject S3 calls while frozen: it holds each one until the server is unfrozen or the client gives up. That includes the provider's own calls. A bucket or object resource applied after the freeze in the same run, or refreshed by a later plan, waits until the server is unfrozen or its request times out. Admin API calls are not held, so `minio_service_unfreeze` still works; invoke it on its own with `terraform apply -invoke=action.minio_service_unfreeze.<name>` rather than in a run that also manages S3 resources.
+
 Actions need Terraform 1.14 or later. Terraform runs an action when you call it with `terraform apply -invoke=action.minio_service_freeze.<name>`, or from an `action_trigger` in a resource's `lifecycle` block.
 
 The action leaves nothing in state and needs no `triggers` to run again. Destroying the configuration does not unfreeze the server. Freezing is reference-counted: each freeze must be matched by one unfreeze, and repeated freeze actions increase the count. The optional `timeout` defaults to `5m` and covers the admin API preflight and the operation. The action checks the per-node results returned by MinIO and reports a failed node.

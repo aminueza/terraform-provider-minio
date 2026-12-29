@@ -59,7 +59,7 @@ func (a *serviceControlAction) Invoke(ctx context.Context, req action.InvokeRequ
 		nothingDone = "Nothing was stopped."
 		progress = "Stopping the MinIO server"
 		failureSummary = "Stopping the MinIO server"
-		successMessage = "MinIO cluster stopped"
+		successMessage = "Stop requested; MinIO is shutting down"
 	case "freeze":
 		what = "freezes the MinIO server"
 		nothingDone = "Nothing was frozen."

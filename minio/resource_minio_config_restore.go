@@ -27,32 +27,52 @@ func resourceMinioConfigRestore() *schema.Resource {
 				Description: "The config history restore ID to restore.",
 			},
 			"data": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: "The configuration data that was restored.",
+				Type:     schema.TypeString,
+				Computed: true,
+				Description: "The configuration data of the restored history entry, read when the restore runs. " +
+					"MinIO deletes the entry after the restore, so an import leaves this empty.",
 			},
 		},
 	}
 }
 
 func minioCreateConfigRestore(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	admin := meta.(*S3MinioClient).S3Admin
+	client := meta.(*S3MinioClient)
 	restoreID := d.Get("restore_id").(string)
+
+	// RestoreConfigHistoryKVHandler deletes the entry after the restore, so
+	// its data can only be read before the call.
+	history, err := listConfigHistory(ctx, client, configHistoryLimit)
+	if err != nil {
+		return NewResourceError("listing config history", restoreID, err)
+	}
+	data, found := "", false
+	for _, entry := range history {
+		if entry.RestoreID == restoreID {
+			data, found = entry.Data, true
+			break
+		}
+	}
+	if !found {
+		return NewResourceError("restoring config", restoreID, fmt.Errorf("no config history entry has this restore ID"))
+	}
 
 	tflog.Debug(ctx, fmt.Sprintf("Restoring config from history ID: %s", restoreID))
 
-	if err := admin.RestoreConfigHistoryKV(ctx, restoreID); err != nil {
+	if err := client.S3Admin.RestoreConfigHistoryKV(ctx, restoreID); err != nil {
 		return NewResourceError("restoring config", restoreID, err)
 	}
 
 	d.SetId(restoreID)
+	if err := d.Set("data", data); err != nil {
+		return NewResourceError("setting data", restoreID, err)
+	}
 
 	tflog.Debug(ctx, fmt.Sprintf("Restored config from: %s", restoreID))
 	return minioReadConfigRestore(ctx, d, meta)
 }
 
 func minioReadConfigRestore(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
-	admin := meta.(*S3MinioClient).S3Admin
 	restoreID := d.Id()
 
 	tflog.Debug(ctx, fmt.Sprintf("Reading config restore: %s", restoreID))
@@ -63,23 +83,6 @@ func minioReadConfigRestore(ctx context.Context, d *schema.ResourceData, meta in
 
 	if err := d.Set("restore_id", restoreID); err != nil {
 		return NewResourceError("setting restore_id", restoreID, err)
-	}
-
-	// Fetch history to populate the data field. If the entry has been pruned
-	// from history since the restore, data is left empty rather than erroring.
-	history, err := admin.ListConfigHistoryKV(ctx, -1)
-	if err != nil {
-		tflog.Debug(ctx, fmt.Sprintf("Could not list config history while reading restore %s: %s", restoreID, err))
-		return nil
-	}
-
-	for _, entry := range history {
-		if entry.RestoreID == restoreID {
-			if err := d.Set("data", entry.Data); err != nil {
-				return NewResourceError("setting data", restoreID, err)
-			}
-			break
-		}
 	}
 
 	return nil

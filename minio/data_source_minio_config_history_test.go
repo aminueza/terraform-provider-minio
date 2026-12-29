@@ -385,3 +385,12 @@ func TestDataSourceConfigHistory_longHistoryIsListedInOneRequest(t *testing.T) {
 		t.Errorf("requests with count %q read %d entries, want one request with count 1000000 that reads %d", counts, read, historySize)
 	}
 }
+
+// MinIO stores the raw set-config-kv body as history and decrypts it when it
+// lists the history, so the data of a restored entry carries secrets such as
+// webhook tokens and database connection strings.
+func TestConfigRestoreDataIsSensitive(t *testing.T) {
+	if !resourceMinioConfigRestore().Schema["data"].Sensitive {
+		t.Error("minio_config_restore data is not Sensitive")
+	}
+}

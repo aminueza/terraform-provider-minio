@@ -31,7 +31,7 @@ resource "minio_config_restore" "rollback" {
 
 ### Read-Only
 
-- `data` (String) The configuration data of the restored history entry, read when the restore runs. MinIO deletes the entry after the restore, so an import leaves this empty.
+- `data` (String, Sensitive) The configuration data of the restored history entry, read when the restore runs. MinIO deletes the entry after the restore, so an import leaves this empty.
 - `id` (String) The ID of this resource.
 
 ## Import

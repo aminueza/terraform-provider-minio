@@ -28,6 +28,10 @@ History older than 3.39.0 lives in the
   example now passes `restore_id` as a variable: with
   `entries[0].restore_id`, every apply would restore another entry
   ([#1553](https://github.com/aminueza/terraform-provider-minio/issues/1553)).
+- `minio_config_restore` `data` is sensitive. MinIO keeps the raw body of each
+  config change as its history entry and decrypts it when it lists the
+  history, so the restored data carries the secrets of that change, such as
+  a webhook `auth_token` or a database `connection_string`.
 
 ## [3.49.1] - 2026-12-24
 

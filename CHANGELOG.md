@@ -28,10 +28,14 @@ History older than 3.39.0 lives in the
   example now passes `restore_id` as a variable: with
   `entries[0].restore_id`, every apply would restore another entry
   ([#1553](https://github.com/aminueza/terraform-provider-minio/issues/1553)).
-- `minio_config_restore` `data` is sensitive. MinIO keeps the raw body of each
-  config change as its history entry and decrypts it when it lists the
-  history, so the restored data carries the secrets of that change, such as
-  a webhook `auth_token` or a database `connection_string`.
+- `minio_config_restore` `data` and `minio_config_history` `entries` are
+  sensitive. MinIO keeps the raw body of each config change as its history
+  entry and decrypts it when it lists the history, so an entry's `data`
+  carries the secrets of that change, such as a webhook `auth_token` or a
+  database `connection_string`. The whole `entries` list is sensitive,
+  because the SDK cannot mark one field of a computed nested list: its
+  `restore_id` and `create_time` show as sensitive in plans too, and an
+  output that exposes `entries` needs `sensitive = true`.
 
 ## [3.49.1] - 2026-12-24
 

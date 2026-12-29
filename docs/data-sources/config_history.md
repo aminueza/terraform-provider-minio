@@ -9,6 +9,8 @@ description: |-
 
 Lists MinIO configuration change history. Useful for auditing config changes and identifying restore points.
 
+~> **Sensitive:** each entry's `data` is the raw body of a config change, secrets included, so `entries` is sensitive as a whole: its `restore_id` and `create_time` show as `(sensitive value)` in plans, and an output that exposes `entries` needs `sensitive = true`. Passing a `restore_id` to `minio_config_restore` works as usual.
+
 ## Example Usage
 
 ```terraform
@@ -24,7 +26,7 @@ data "minio_config_history" "all" {}
 
 ### Read-Only
 
-- `entries` (List of Object) List of configuration history entries. (see [below for nested schema](#nestedatt--entries))
+- `entries` (List of Object, Sensitive) List of configuration history entries. Sensitive as a whole, because each entry's `data` holds the secrets of that config change. (see [below for nested schema](#nestedatt--entries))
 - `id` (String) The ID of this resource.
 
 <a id="nestedatt--entries"></a>
